@@ -1,6 +1,6 @@
 import { Feather } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Controller, useForm, useFormState, useWatch } from 'react-hook-form';
 import {
   ActivityIndicator,
@@ -158,6 +158,16 @@ export function PriceForm({
     });
   }, [values.itemName, categoryChosen, isSubmitted, setValue]);
   const categorySuggested = !categoryChosen && !!values.category;
+
+  // The chip row scrolls sideways; when the suggestion changes, bring the
+  // selected chip into view so the user can see what was picked.
+  const chipScroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const chipX = useRef<Partial<Record<Category, number>>>({});
+  useEffect(() => {
+    if (!values.category) return;
+    const x = chipX.current[values.category];
+    if (x !== undefined) chipScroll.current?.scrollTo({ x: Math.max(0, x - 31), animated: true });
+  }, [values.category]);
 
   // A field is "scanned" while it still holds exactly what OCR read.
   // After a scan, any of the four OCR fields left empty is highlighted
@@ -385,12 +395,24 @@ export function PriceForm({
             name="category"
             rules={{ validate: (v) => !!v || 'Choose a category' }}
             render={({ field }) => (
-              <View style={styles.categoryRow} accessibilityRole="radiogroup">
+              <ScrollView
+                ref={chipScroll}
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                // Runs to the screen edges so the last chip is cut off,
+                // which shows there's more to swipe to.
+                style={styles.categoryScroll}
+                contentContainerStyle={styles.categoryRow}
+                accessibilityRole="radiogroup"
+              >
                 {CATEGORIES.map((name) => {
                   const selected = field.value === name;
                   return (
                     <Pressable
                       key={name}
+                      onLayout={(e) => {
+                        chipX.current[name] = e.nativeEvent.layout.x;
+                      }}
                       onPress={() => {
                         setCategoryChosen(true);
                         field.onChange(name);
@@ -417,7 +439,7 @@ export function PriceForm({
                     </Pressable>
                   );
                 })}
-              </View>
+              </ScrollView>
             )}
           />
           {errors.category && <ErrorText message={errors.category.message} />}
@@ -1017,10 +1039,11 @@ const styles = StyleSheet.create({
     color: colors.text,
   },
   metaMissing: { color: colors.needsInput, fontFamily: fonts.bodyMedium },
-  // Five equal chips on one line, like the Figma "v2 with Category" frames.
-  categoryRow: { flexDirection: 'row', gap: 6 },
+  // One sideways-scrolling row, like the Figma "v2 with Category" frames.
+  // The negative margins cancel the form's 31px side padding.
+  categoryScroll: { marginHorizontal: -31 },
+  categoryRow: { flexDirection: 'row', gap: 8, paddingHorizontal: 31 },
   categoryChip: {
-    flex: 1,
     height: 32,
     borderRadius: radius.chip,
     borderWidth: 1,
@@ -1028,7 +1051,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.field,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 2,
+    paddingHorizontal: 13,
   },
   categoryChipSelected: {
     backgroundColor: colors.darkButton,

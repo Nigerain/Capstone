@@ -29,6 +29,7 @@ const CATEGORIES: { name: Category; image?: ImageSourcePropType }[] = [
   },
   { name: 'Pantry' /* image: require('../../assets/categories/pantry.png') */ },
   { name: 'Frozen Foods' /* image: require('../../assets/categories/frozen.png') */ },
+  { name: 'Bread & Bakery' /* image: require('../../assets/categories/bakery.png') */ },
 ];
 
 export function HomeScreen() {

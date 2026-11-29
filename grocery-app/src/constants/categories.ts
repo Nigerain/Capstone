@@ -17,7 +17,14 @@ import type { Category, Item } from '../types/price';
 // When the backend stores a real subcategory per item, only
 // groupIntoShelves() needs to change; the screens stay the same.
 
-export const CATEGORIES: Category[] = ['Dairy', 'Meat', 'Produce', 'Pantry', 'Frozen Foods'];
+export const CATEGORIES: Category[] = [
+  'Dairy',
+  'Meat',
+  'Produce',
+  'Pantry',
+  'Frozen Foods',
+  'Bread & Bakery',
+];
 
 export type Subcategory = {
   name: string;
@@ -162,6 +169,39 @@ export const SUBCATEGORIES: Record<Category, Subcategory[]> = {
     {
       name: 'Plant-Based Frozen',
       keywords: ['plant-based', 'vegan', 'dairy-free', 'non-dairy', 'meatless', 'veggie burger', 'plant chicken'],
+    },
+  ],
+  // Longer keywords like "blueberry muffin" and "cinnamon raisin bagel" are
+  // here on purpose: they beat "blueberry" (Produce) and "cinnamon" (Pantry)
+  // when the form suggests a category.
+  'Bread & Bakery': [
+    {
+      name: 'Sandwich Bread',
+      keywords: ['bread', 'sandwich bread', 'white bread', 'wheat bread', 'whole wheat bread', 'multigrain bread', 'potato bread', 'honey wheat', 'sprouted grain bread', 'gluten-free bread'],
+    },
+    { name: 'Bagels', keywords: ['bagel', 'everything bagel', 'blueberry bagel', 'cinnamon raisin bagel'] },
+    {
+      name: 'Rolls & Buns',
+      keywords: ['roll', 'bun', 'hamburger bun', 'hot dog bun', 'brioche', 'kaiser', 'dinner roll', 'hero roll', 'potato roll', 'pretzel bun', 'ciabatta roll'],
+    },
+    { name: 'Tortillas & Wraps', keywords: ['tortilla', 'wrap', 'lavash', 'spinach wrap', 'flour tortilla', 'corn tortilla'] },
+    { name: 'Pita & Flatbread', keywords: ['pita', 'naan', 'garlic naan', 'flatbread', 'focaccia', 'rosemary focaccia'] },
+    {
+      name: 'Artisan Bread',
+      keywords: ['sourdough', 'baguette', 'ciabatta', 'rye', 'challah', 'boule', 'pane', 'cuban bread', 'semolina', 'olive loaf', 'artisan'],
+    },
+    { name: 'English Muffins', keywords: ['english muffin', 'sourdough english muffin'] },
+    {
+      name: 'Muffins & Pastries',
+      keywords: ['muffin', 'croissant', 'danish', 'cheese danish', 'cinnamon roll', 'pastry', 'pastelito', 'pain au chocolat', 'scone', 'blueberry muffin', 'banana nut muffin', 'chocolate chip muffin', 'corn muffin'],
+    },
+    {
+      name: 'Donuts & Cookies',
+      keywords: ['donut', 'doughnut', 'jelly donut', 'black & white cookie', 'chocolate chip cookie', 'oatmeal raisin cookie', 'sugar cookie', 'rainbow cookie', 'bakery cookie'],
+    },
+    {
+      name: 'Cakes & Pies',
+      keywords: ['cake', 'pie', 'cheesecake', 'cupcake', 'tres leches', 'pound cake', 'crumb cake', 'carrot cake', 'apple pie', 'pumpkin pie', 'marble loaf cake', 'chocolate cake'],
     },
   ],
 };

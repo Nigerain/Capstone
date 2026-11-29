@@ -144,6 +144,16 @@ const MOCK_ITEMS: Item[] = [
   makeItem('47', 'Thin Crust Cheese Pizza', "Newman's Own", 14, 'oz', 'Frozen Foods', [['Whole Foods', 2.0, 6.49]]),
   makeItem('48', 'Vanilla Bean Ice Cream', 'Häagen-Dazs', 14, 'oz', 'Frozen Foods', [['Key Food', 0.4, 5.49]]),
   makeItem('49', 'Cookies & Cream Ice Cream', 'Breyers', 48, 'oz', 'Frozen Foods', [['Food Bazaar', 1.3, 5.99]]),
+  // Bread & Bakery
+  makeItem('50', 'Whole Wheat Bread', 'Arnold', 24, 'oz', 'Bread & Bakery', [['Key Food', 0.4, 4.49], ['ShopRite', 1.1, 4.79]]),
+  makeItem('51', 'White Sandwich Bread', 'Key Food', 20, 'oz', 'Bread & Bakery', [['Key Food', 0.4, 2.49]]),
+  makeItem('52', 'Potato Bread', "Martin's", 20, 'oz', 'Bread & Bakery', [['Food Bazaar', 1.3, 4.29]]),
+  makeItem('53', 'Plain Bagels', "Thomas'", 6, 'ct', 'Bread & Bakery', [['ShopRite', 1.1, 4.49]]),
+  makeItem('54', 'Everything Bagels', "Trader Joe's", 6, 'ct', 'Bread & Bakery', [["Trader Joe's", 2.4, 3.49]]),
+  makeItem('55', 'Flour Tortillas', 'Mission', 10, 'ct', 'Bread & Bakery', [['Food Bazaar', 1.3, 3.79], ['Key Food', 0.4, 3.99]]),
+  makeItem('56', 'Corn Tortillas', 'Guerrero', 30, 'ct', 'Bread & Bakery', [['Food Bazaar', 1.3, 2.99]]),
+  makeItem('57', 'Blueberry Muffins', 'In-store Bakery', 4, 'ct', 'Bread & Bakery', [['Whole Foods', 2.0, 5.99]]),
+  makeItem('58', 'Butter Croissants', 'In-store Bakery', 4, 'ct', 'Bread & Bakery', [['Key Food', 0.4, 5.49]]),
 ];
 
 // "chicken breast" → ["chicken", "breast"]; every word must appear in brand + name.
