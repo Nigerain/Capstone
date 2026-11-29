@@ -2,9 +2,7 @@ import { ApiError, apiGet } from './api';
 import { getAuthToken } from './auth';
 
 // The Activity tab: prices the signed-in user posted and how people voted.
-// Has its own switch, like scanning, submitting and voting, because
-// vote-history doesn't return the item, store or price yet (Dixon is adding
-// itemId, itemName, storeName and price to GetSubmitterVoteHistory).
+// Has its own switch, like scanning, submitting and voting
 // Mock unless .env explicitly says false.
 // Changing it needs a restart with a cleared cache: npx expo start -c
 export const USE_MOCK_ACTIVITY =
