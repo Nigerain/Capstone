@@ -1,6 +1,6 @@
 export type SizeUnit = 'lb' | 'oz' | 'gal' | 'fl oz' | 'ct' | 'each';
 
-export type Category = 'Dairy' | 'Meat' | 'Produce' | 'Pantry' | 'Frozen';
+export type Category = 'Dairy' | 'Meat' | 'Produce' | 'Pantry' | 'Frozen Foods';
 
 export interface Price {
   id: string;

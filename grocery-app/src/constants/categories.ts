@@ -17,7 +17,7 @@ import type { Category, Item } from '../types/price';
 // When the backend stores a real subcategory per item, only
 // groupIntoShelves() needs to change; the screens stay the same.
 
-export const CATEGORIES: Category[] = ['Dairy', 'Meat', 'Produce', 'Pantry', 'Frozen'];
+export const CATEGORIES: Category[] = ['Dairy', 'Meat', 'Produce', 'Pantry', 'Frozen Foods'];
 
 export type Subcategory = {
   name: string;
@@ -131,7 +131,7 @@ export const SUBCATEGORIES: Record<Category, Subcategory[]> = {
       keywords: ['salt', 'black pepper', 'adobo', 'sazon', 'sazón', 'cinnamon', 'cumin', 'paprika', 'seasoning', 'garlic powder', 'chili powder', 'spice'],
     },
   ],
-  Frozen: [
+  'Frozen Foods': [
     {
       name: 'Frozen Meals',
       keywords: ['frozen meal', 'bowl', 'entree', 'pot pie', 'burrito', 'chicken alfredo', 'tv dinner', 'salisbury steak'],

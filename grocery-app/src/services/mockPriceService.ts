@@ -94,7 +94,7 @@ const MOCK_ITEMS: Item[] = [
     ['ShopRite', 1.1, 6.49],
     ['Food Bazaar', 1.3, 6.99],
   ]),
-  makeItem('10', 'Broccoli Florets', 'Birds Eye', 12, 'oz', 'Frozen', [
+  makeItem('10', 'Broccoli Florets', 'Birds Eye', 12, 'oz', 'Frozen Foods', [
     ['Key Food', 0.4, 2.49],
     ["Trader Joe's", 2.4, 1.99],
   ]),
@@ -138,12 +138,12 @@ const MOCK_ITEMS: Item[] = [
   makeItem('42', 'Black Beans', 'Goya', 15.5, 'oz', 'Pantry', [['Food Bazaar', 1.3, 1.29]]),
   makeItem('43', 'Chickpeas', 'Goya', 15.5, 'oz', 'Pantry', [['Key Food', 0.4, 1.29]]),
   // Frozen
-  makeItem('44', 'Mixed Vegetables', 'Key Food', 16, 'oz', 'Frozen', [['Key Food', 0.4, 1.49]]),
-  makeItem('45', 'Sweet Peas', 'Green Giant', 12, 'oz', 'Frozen', [['ShopRite', 1.1, 2.29]]),
-  makeItem('46', 'Rising Crust Pepperoni Pizza', 'DiGiorno', 27.5, 'oz', 'Frozen', [['ShopRite', 1.1, 7.99], ['Key Food', 0.4, 8.49]]),
-  makeItem('47', 'Thin Crust Cheese Pizza', "Newman's Own", 14, 'oz', 'Frozen', [['Whole Foods', 2.0, 6.49]]),
-  makeItem('48', 'Vanilla Bean Ice Cream', 'Häagen-Dazs', 14, 'oz', 'Frozen', [['Key Food', 0.4, 5.49]]),
-  makeItem('49', 'Cookies & Cream Ice Cream', 'Breyers', 48, 'oz', 'Frozen', [['Food Bazaar', 1.3, 5.99]]),
+  makeItem('44', 'Mixed Vegetables', 'Key Food', 16, 'oz', 'Frozen Foods', [['Key Food', 0.4, 1.49]]),
+  makeItem('45', 'Sweet Peas', 'Green Giant', 12, 'oz', 'Frozen Foods', [['ShopRite', 1.1, 2.29]]),
+  makeItem('46', 'Rising Crust Pepperoni Pizza', 'DiGiorno', 27.5, 'oz', 'Frozen Foods', [['ShopRite', 1.1, 7.99], ['Key Food', 0.4, 8.49]]),
+  makeItem('47', 'Thin Crust Cheese Pizza', "Newman's Own", 14, 'oz', 'Frozen Foods', [['Whole Foods', 2.0, 6.49]]),
+  makeItem('48', 'Vanilla Bean Ice Cream', 'Häagen-Dazs', 14, 'oz', 'Frozen Foods', [['Key Food', 0.4, 5.49]]),
+  makeItem('49', 'Cookies & Cream Ice Cream', 'Breyers', 48, 'oz', 'Frozen Foods', [['Food Bazaar', 1.3, 5.99]]),
 ];
 
 // "chicken breast" → ["chicken", "breast"]; every word must appear in brand + name.

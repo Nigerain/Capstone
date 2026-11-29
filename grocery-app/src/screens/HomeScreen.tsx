@@ -28,7 +28,7 @@ const CATEGORIES: { name: Category; image?: ImageSourcePropType }[] = [
     name: 'Produce' /* image: require('../../assets/categories/produce.png') */,
   },
   { name: 'Pantry' /* image: require('../../assets/categories/pantry.png') */ },
-  { name: 'Frozen' /* image: require('../../assets/categories/frozen.png') */ },
+  { name: 'Frozen Foods' /* image: require('../../assets/categories/frozen.png') */ },
 ];
 
 export function HomeScreen() {
