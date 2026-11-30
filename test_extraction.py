@@ -2,17 +2,18 @@
 real misread in test_images/. Run offline (no API calls): python -m unittest test_extraction"""
 import io
 import os
+import subprocess
+import sys
 import tempfile
 import unittest
 
 from PIL import Image
 
-from ocr_test import (
+from extractor import (
     FALLBACK_PRICE_FACTOR,
     MIN_PRICE_CONFIDENCE,
     _name_candidate_line,
     _save_triple,
-    _normalized_size_match,
     _strip_trailing_codes,
     extract_brand,
     extract_final_price,
@@ -23,6 +24,7 @@ from ocr_test import (
     price_confidence,
     split_unit_size,
 )
+from ocr_test import _normalized_size_match
 
 
 class BrandTests(unittest.TestCase):
@@ -382,6 +384,25 @@ class SelectionConfidenceTests(unittest.TestCase):
             price_confidence("1.10", self.FALLBACK, self.WORDS),
             0.98 * FALLBACK_PRICE_FACTOR, places=3,
         )
+
+
+class LibraryBoundaryTests(unittest.TestCase):
+    TESSERACT_ONLY = ("cv2", "numpy", "pytesseract")
+
+    def test_extractor_does_not_import_the_tesseract_stack(self):
+        """The backend imports extractor, so a scan must not require opencv."""
+        probe = (
+            "import sys, extractor; "
+            f"print([m for m in {self.TESSERACT_ONLY!r} if m in sys.modules])"
+        )
+        result = subprocess.run(
+            [sys.executable, "-c", probe],
+            capture_output=True,
+            text=True,
+            cwd=os.path.dirname(os.path.abspath(__file__)),
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.strip(), "[]")
 
 
 if __name__ == "__main__":

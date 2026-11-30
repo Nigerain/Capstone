@@ -10,8 +10,8 @@ from unittest import mock
 from google.api_core.exceptions import ServiceUnavailable
 from PIL import Image
 
-import ocr_test
-from ocr_test import scan_price_bytes, scan_price_tag
+import extractor
+from extractor import scan_price_bytes, scan_price_tag
 
 
 def make_jpeg():
@@ -61,7 +61,7 @@ class StatusTests(unittest.TestCase):
         self.assertEqual(result["priceConfidence"], 0.97)
 
     def test_score_at_the_cutoff_is_ok(self):
-        result = scan_price_bytes(make_jpeg(), labelled_client(ocr_test.MIN_PRICE_CONFIDENCE))
+        result = scan_price_bytes(make_jpeg(), labelled_client(extractor.MIN_PRICE_CONFIDENCE))
         self.assertEqual(result["status"], "ok")
 
     def test_score_below_the_cutoff_is_low_confidence(self):
@@ -107,14 +107,14 @@ class FailureTests(unittest.TestCase):
 
     def test_error_inside_the_vision_response(self):
         client = FakeClient(vision_response("", [], error="Bad image data"))
-        with self.assertLogs("ocr_test", level="WARNING"):
+        with self.assertLogs("extractor", level="WARNING"):
             result = scan_price_bytes(make_jpeg(), client)
         self.assert_read_failed(result)
 
     def test_vision_api_exception(self):
         client = FakeClient(raises=ServiceUnavailable("down"))
-        with mock.patch.object(ocr_test, "VISION_RETRY_DELAY_SECONDS", 0):
-            with self.assertLogs("ocr_test", level="WARNING"):
+        with mock.patch.object(extractor, "VISION_RETRY_DELAY_SECONDS", 0):
+            with self.assertLogs("extractor", level="WARNING"):
                 result = scan_price_bytes(make_jpeg(), client)
         self.assert_read_failed(result)
         self.assertEqual(client.calls, 2)
@@ -125,7 +125,7 @@ class FailureTests(unittest.TestCase):
             raises=ServiceUnavailable("down"),
             raise_times=1,
         )
-        with mock.patch.object(ocr_test, "VISION_RETRY_DELAY_SECONDS", 0):
+        with mock.patch.object(extractor, "VISION_RETRY_DELAY_SECONDS", 0):
             result = scan_price_bytes(make_jpeg(), client)
         self.assertEqual(result["status"], "ok")
         self.assertEqual(result["price"], "1.79")
@@ -133,25 +133,25 @@ class FailureTests(unittest.TestCase):
 
     def test_non_image_upload_never_reaches_vision(self):
         client = labelled_client(0.97)
-        with self.assertLogs("ocr_test", level="WARNING"):
+        with self.assertLogs("extractor", level="WARNING"):
             result = scan_price_bytes(b"not an image", client)
         self.assert_read_failed(result)
         self.assertEqual(client.calls, 0)
 
     def test_empty_upload(self):
-        with self.assertLogs("ocr_test", level="WARNING"):
+        with self.assertLogs("extractor", level="WARNING"):
             result = scan_price_bytes(b"", labelled_client(0.97))
         self.assert_read_failed(result)
 
     def test_truncated_image(self):
-        with self.assertLogs("ocr_test", level="WARNING"):
+        with self.assertLogs("extractor", level="WARNING"):
             result = scan_price_bytes(make_jpeg()[:60], labelled_client(0.97))
         self.assert_read_failed(result)
 
     def test_oversized_image_is_rejected(self):
         client = labelled_client(0.97)
-        with mock.patch.object(ocr_test, "MAX_IMAGE_PIXELS", 100):
-            with self.assertLogs("ocr_test", level="WARNING"):
+        with mock.patch.object(extractor, "MAX_IMAGE_PIXELS", 100):
+            with self.assertLogs("extractor", level="WARNING"):
                 result = scan_price_bytes(make_jpeg(), client)
         self.assert_read_failed(result)
         self.assertEqual(client.calls, 0)
