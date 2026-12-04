@@ -88,6 +88,17 @@ function ProductCardSkeleton({ nameWidth }: { nameWidth: DimensionValue }) {
 // Varied name widths so the list doesn't look like a copy-paste.
 const NAME_WIDTHS: DimensionValue[] = ['70%', '55%', '80%', '62%', '48%', '74%'];
 
+// Product cards only, for lists without the search header (Home's price drops).
+export function ProductCardListSkeleton({ count = 3 }: { count?: number }) {
+  return (
+    <Skeleton style={styles.cardList}>
+      {Array.from({ length: count }, (_, i) => (
+        <ProductCardSkeleton key={i} nameWidth={NAME_WIDTHS[i % NAME_WIDTHS.length]} />
+      ))}
+    </Skeleton>
+  );
+}
+
 export function SearchResultsSkeleton({ count = 5 }: { count?: number }) {
   return (
     <Skeleton style={styles.results}>
@@ -106,6 +117,7 @@ export function SearchResultsSkeleton({ count = 5 }: { count?: number }) {
 
 const styles = StyleSheet.create({
   results: { gap: 10, paddingTop: spacing.lg },
+  cardList: { gap: 13 },
   chips: { flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.xs },
   card: {
     flexDirection: 'row',

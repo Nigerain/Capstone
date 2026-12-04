@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { SplashView } from './src/components/SplashView';
+import { priceDropsQuery } from './src/hooks/usePriceDrops';
 import { RootNavigator } from './src/navigation/RootNavigator';
 import { shouldRetry } from './src/services/api';
 import { watchAuthUser } from './src/services/auth';
@@ -16,6 +17,10 @@ import { fontAssets } from './src/theme/fonts';
 
 // Keep the native splash up until SplashView is on screen to take over.
 SplashScreen.preventAutoHideAsync();
+
+// The loading screen never waits longer than this for sign-in or data, so a
+// slow network can't keep people stuck on it. Fonts are still waited for.
+const MAX_LOADING_MS = 4000;
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -45,11 +50,24 @@ export default function App() {
   );
 
   const [fontsLoaded, fontError] = useFonts(fontAssets);
+  const authReady = useAuthStore((s) => s.authReady);
+  const [dropsLoaded, setDropsLoaded] = useState(false);
+  const [timedOut, setTimedOut] = useState(false);
   const [splashDone, setSplashDone] = useState(false);
   const handleSplashFinish = useCallback(() => setSplashDone(true), []);
 
+  // Load Home's price drops behind the splash, so Home opens filled in.
+  // prefetchQuery never throws; on an error Home shows its own message.
+  useEffect(() => {
+    queryClient.prefetchQuery(priceDropsQuery).finally(() => setDropsLoaded(true));
+    const timer = setTimeout(() => setTimedOut(true), MAX_LOADING_MS);
+    return () => clearTimeout(timer);
+  }, []);
+
   // If a font fails, still open the app (in the system font) instead of hanging.
-  const appReady = fontsLoaded || fontError != null;
+  const fontsReady = fontsLoaded || fontError != null;
+  const appReady = fontsReady;
+  const splashReady = fontsReady && ((authReady && dropsLoaded) || timedOut);
 
   return (
     <QueryClientProvider client={queryClient}>
@@ -61,7 +79,11 @@ export default function App() {
           </NavigationContainer>
         )}
         {!splashDone && (
-          <SplashView ready={appReady} onFinish={handleSplashFinish} />
+          <SplashView
+            ready={splashReady}
+            fontsLoaded={fontsLoaded}
+            onFinish={handleSplashFinish}
+          />
         )}
         <StatusBar style="dark" />
       </SafeAreaProvider>

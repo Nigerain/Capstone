@@ -288,7 +288,11 @@ export async function resetPassword(email: string): Promise<void> {
 export function watchAuthUser(
   onChange: (user: AuthUser | null) => void
 ): () => void {
-  if (USE_MOCK_DATA) return () => { };
+  if (USE_MOCK_DATA) {
+    // Nothing saved in mock mode: report "signed out" right away.
+    onChange(null);
+    return () => {};
+  }
   return onAuthStateChanged(getFirebaseAuth(), (user) =>
     onChange(user ? toAuthUser(user) : null)
   );

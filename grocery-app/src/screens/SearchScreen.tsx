@@ -1,7 +1,7 @@
 import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
 import { useNavigation } from '@react-navigation/native';
 import { useState } from 'react';
-import { FlatList, Keyboard, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Keyboard, RefreshControl, StyleSheet, Text, View } from 'react-native';
 
 import { Chip } from '../components/Chip';
 import { NoResults } from '../components/NoResults';
@@ -12,6 +12,7 @@ import { SearchSuggestions } from '../components/SearchSuggestions';
 import { SearchResultsSkeleton } from '../components/Skeleton';
 import { StateMessage } from '../components/StateMessage';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
+import { usePullToRefresh } from '../hooks/usePullToRefresh';
 import { useSearchItems } from '../hooks/useSearchItems';
 import { isNetworkError } from '../services/api';
 import { useSearchStore, useSearchStoreHydrated } from '../store/useSearchStore';
@@ -40,6 +41,7 @@ export default function SearchScreen() {
 
   const suggestionsSearch = useSearchItems(debouncedQuery);
   const resultsSearch = useSearchItems(submittedQuery);
+  const { refreshing, onRefresh } = usePullToRefresh(resultsSearch.refetch);
 
   const recentSearches = useSearchStore((s) => s.recentSearches);
   const addRecentSearch = useSearchStore((s) => s.addRecentSearch);
@@ -159,6 +161,13 @@ export default function SearchScreen() {
         ]}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor={colors.textSecondary}
+          />
+        }
         ListHeaderComponent={
           <View style={styles.header}>
             <Text style={typography.meta}>

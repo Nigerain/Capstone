@@ -1,7 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ComparePricesSheet } from '../components/ComparePricesSheet';
@@ -11,6 +11,7 @@ import { StateMessage } from '../components/StateMessage';
 import { VoteControl } from '../components/VoteControl';
 import { isNetworkError, isNotFound } from '../services/api';
 import { useItem } from '../hooks/useItem';
+import { usePullToRefresh } from '../hooks/usePullToRefresh';
 import type { RootStackParamList } from '../navigation/types';
 import { colors, fonts, radius, spacing, typography } from '../theme';
 import { formatBrandSize, formatItemUnitPrice, formatPrice, formatSize, formatStoreLine } from '../utils/format';
@@ -23,6 +24,7 @@ export function ProductDetailScreen({ route, navigation }: Props) {
   const { itemId } = route.params;
   const { data: item, isPending, isError, error, refetch } = useItem(itemId);
   const [compareOpen, setCompareOpen] = useState(false);
+  const { refreshing, onRefresh } = usePullToRefresh(refetch);
 
   const best = item ? getBestPrice(item) : undefined;
   const storeCount = item?.prices.length ?? 0;
@@ -70,7 +72,16 @@ export function ProductDetailScreen({ route, navigation }: Props) {
     const sizeLabel = formatSize(item.size, item.sizeUnit);
 
     return (
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor={colors.textSecondary}
+          />
+        }
+      >
         <ItemImage
           name={item.name}
           category={item.category}

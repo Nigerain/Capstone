@@ -1,12 +1,14 @@
 import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
 import { useNavigation } from '@react-navigation/native';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { CategoryCard } from '../components/CategoryCard';
 import { ProductCard } from '../components/ProductCard';
+import { ProductCardListSkeleton } from '../components/Skeleton';
 import { CATEGORIES } from '../constants/categories';
 import { useHideTabBarOnScroll } from '../hooks/useHideTabBarOnScroll';
 import { usePriceDrops } from '../hooks/usePriceDrops';
+import { usePullToRefresh } from '../hooks/usePullToRefresh';
 import { colors, spacing, typography } from '../theme';
 import { formatDistance, formatSize, formatStoreLine } from '../utils/format';
 
@@ -18,10 +20,11 @@ export function HomeScreen() {
   const drops = usePriceDrops();
   const tabBarHeight = useBottomTabBarHeight();
   const hideTabBarOnScroll = useHideTabBarOnScroll();
+  const { refreshing, onRefresh } = usePullToRefresh(drops.refetch);
 
   const renderDrops = () => {
     if (drops.isLoading) {
-      return <Text style={typography.meta}>Loading…</Text>;
+      return <ProductCardListSkeleton count={2} />;
     }
     if (drops.isError) {
       return <Text style={typography.meta}>Couldn’t load price drops.</Text>;
@@ -59,6 +62,13 @@ export function HomeScreen() {
         { paddingBottom: tabBarHeight + spacing.xl },
       ]}
       showsVerticalScrollIndicator={false}
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={onRefresh}
+          tintColor={colors.textSecondary}
+        />
+      }
       {...hideTabBarOnScroll}
     >
       <Text style={typography.heading}>Browse categories</Text>

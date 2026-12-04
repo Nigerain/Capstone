@@ -8,12 +8,16 @@ import type { AuthUser } from '../services/auth';
 // In mock mode it's in memory only: sign in again after the app restarts.
 type AuthState = {
   user: AuthUser | null;
+  // False until the saved session has been checked when the app opens, so
+  // the splash screen can wait instead of the app flashing "signed out".
+  authReady: boolean;
   setUser: (user: AuthUser | null) => void;
 };
 
 export const useAuthStore = create<AuthState>()((set) => ({
   user: null,
-  setUser: (user) => set({ user }),
+  authReady: false,
+  setUser: (user) => set({ user, authReady: true }),
 }));
 
 // Scanning and submitting prices need sign-in: the backend rejects both

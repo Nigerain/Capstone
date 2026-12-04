@@ -1,7 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { SeeAllCard, SHELF_CARD_WIDTH, ShelfCard } from '../components/ShelfCard';
@@ -9,6 +9,7 @@ import { Bone, Skeleton } from '../components/Skeleton';
 import { StateMessage } from '../components/StateMessage';
 import { SHELF_PREVIEW_COUNT, type Shelf } from '../constants/categories';
 import { useCategoryShelves } from '../hooks/useCategoryShelves';
+import { usePullToRefresh } from '../hooks/usePullToRefresh';
 import { isNetworkError } from '../services/api';
 import type { RootStackParamList } from '../navigation/types';
 import { colors, fonts, radius, spacing, typography } from '../theme';
@@ -26,6 +27,7 @@ const CARD_GAP = 12;
 export function CategoryScreen({ route, navigation }: Props) {
   const { category } = route.params;
   const { data: shelves, isPending, isError, error, refetch } = useCategoryShelves(category);
+  const { refreshing, onRefresh } = usePullToRefresh(refetch);
   const insets = useSafeAreaInsets();
 
   // Shelves where "See all" was tapped show every item instead of the first 10.
@@ -90,6 +92,13 @@ export function CategoryScreen({ route, navigation }: Props) {
           />
         )}
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor={colors.textSecondary}
+          />
+        }
       />
     );
   };
