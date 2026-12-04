@@ -16,6 +16,13 @@ def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(securit
     try:
         return auth.verify_id_token(token)
 
+    # Signing certificate failure is a server connection error
+    except auth.CertificateFetchError:
+        raise HTTPException(
+            status_code=503,
+            detail="Authentication service unavailable: unable to fetch signing certificates",
+        ) from None
+
     except Exception as e:
         raise HTTPException(
             status_code=401,

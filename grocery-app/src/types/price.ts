@@ -15,6 +15,8 @@ export interface Price {
   unit?: string; // same unit as the item's size, when known
   store: string;
   storeId?: string; // needed later, when submitting prices
+  storeLatitude?: number | null;
+  storeLongitude?: number | null;
   distanceMi?: number; // missing until stores have coordinates
   submittedAt: string; // date the price was recorded
   // Voting and reputation: not sent by the backend yet
@@ -44,6 +46,8 @@ export interface Store {
   id: string;
   name: string;
   location?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
   distanceMi?: number; // missing until we know where the user is
   closesAt?: string; // "10 PM"; the backend doesn't send hours yet
 }

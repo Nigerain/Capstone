@@ -40,6 +40,41 @@ def search_stores(pattern: str, id_token: str):
     return result.get("data", {}).get("stores", [])
 
 
+# Get the nearby stores from database based on longitude and latitude
+def get_nearby_stores(
+    min_latitude: float,
+    max_latitude: float,
+    min_longitude: float,
+    max_longitude: float,
+    id_token: str
+):
+    response = requests.post(
+        DATA_CONNECT_URL,
+        headers={
+            "X-FireBase-Auth-Token": id_token,
+            "Content-Type": "application/json",
+        },
+        json={
+            "operationName": "GetNearbyStores",
+            "variables": {
+                "minLatitude": min_latitude,
+                "maxLatitude": max_latitude,
+                "min_longitude": min_longitude,
+                "max_longitude": max_longitude,
+            },
+        },
+        timeout=15,
+    )
+
+    response.raise_for_status()
+
+    result = response.json()
+
+    if result.get("errors"):
+        raise DataConnectError("Nearby stores query failed")
+
+    return result.get("data", {}).get("stores", [])
+
 # Search Items in database
 def search_items(pattern: str, id_token: str):
     response = requests.post(
@@ -437,26 +472,26 @@ def get_price_submitters(
 
 def get_price_confidence_data(price_record_id: str, id_token: str):
     response = requests.post(
-        DATA_CONNECT_URL, 
+        DATA_CONNECT_URL,
         headers={
             "X-FireBase-Auth-Token": id_token,
             "Content-Type": "application/json",
-        }, 
+        },
         json={
             "operationName": "GetPriceConfidenceData",
             "variables": {"priceRecordId": price_record_id},
         },
         timeout=15,
     )
-    
+
     response.raise_for_status()
-    
+
     result = response.json()
-    
+
     if result.get("errors"):
         print("Data Connect confidence errors:", result["errors"])
         raise ValueError("Data Connect price confidence query failed")
-    
+
     return result.get("data", {}).get("priceRecords", [])
 
 def create_store(
@@ -483,10 +518,10 @@ def create_store(
         },
         timeout=15,
     )
-    
+
     response.raise_for_status()
     result = response.json()
-    
+
     if result.get("errors"):
         error = result["errors"][0]
         raise DataConnectError(

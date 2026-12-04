@@ -13,6 +13,7 @@ import {
   View,
 } from 'react-native';
 
+import * as Location from 'expo-location';
 import { PickerLayout } from '../components/PickerLayout';
 import { PickerRow, PickerRowsSkeleton } from '../components/PickerRow';
 import { SearchBar } from '../components/SearchBar';
@@ -20,7 +21,8 @@ import { StateMessage } from '../components/StateMessage';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
 import { useStores } from '../hooks/useStores';
 import type { RootStackParamList } from '../navigation/types';
-import { createStore, getNearbyStores } from '../services/storeService';
+import { createStore, getStoresByLocation } from '../services/storeService';
+import { getUserCoordinates } from '../services/haversine';
 import { usePickerStore } from '../store/usePickerStore';
 
 import { colors, fonts, spacing } from '../theme';
@@ -58,7 +60,15 @@ export function StorePickerScreen({ navigation }: Props) {
   const [storeName, setStoreName] = useState('');
   const [storeLocation, setStoreLocation] = useState('');
   const [savingStore, setSavingStore] = useState(false);
+  const [loadingLocation, setLoadingLocation] = useState(false);
+  const [latitude, setLatitude] = useState<number | null>(null);
+  const [longitude, setLongitude] = useState<number | null>(null);
 
+  // Stores retrieved from the database based on the users location
+  const [nearbyStores, setNearbyStores] = useState<Store[]>([]);
+
+  // Decide if its displayed
+  const [showNearbyStores, setShowNearbyStores] = useState(false);
 
   const debouncedQuery = useDebouncedValue(query, 250);
   const searching = debouncedQuery.trim().length > 0;
@@ -70,27 +80,91 @@ export function StorePickerScreen({ navigation }: Props) {
     refetch,
   } = useStores(debouncedQuery);
 
+  const displayedStores = showNearbyStores ? nearbyStores : (stores ?? []);
+
   const confirm = () => {
     if (!selected) return;
-      setStore(selected, 'user');
-      navigation.goBack();
+    setStore(selected, 'user');
+    navigation.goBack();
   };
 
-  // TODO(location): ask for the phone's location (expo-location) and re-sort
-  // by real distance with Dixon's haversine helper. For now: pick the closest.
+  // // TODO(location): ask for the phone's location (expo-location) and re-sort
+  // // by real distance with Dixon's haversine helper. For now: pick the closest.
+  // const useCurrentLocation = async () => {
+  //   setQuery('');
+  //   const nearby = await queryClient.fetchQuery({
+  //     queryKey: ['stores', 'nearby', ''],
+  //     queryFn: () => getNearbyStores(''),
+  //   });
+  //   if (nearby[0]) setSelected(nearby[0]);
+  // };
+
   const useCurrentLocation = async () => {
-    setQuery('');
-    const nearby = await queryClient.fetchQuery({
-      queryKey: ['stores', 'nearby', ''],
-      queryFn: () => getNearbyStores(''),
-    });
-    if (nearby[0]) setSelected(nearby[0]);
+    if (loadingLocation) return;
+
+    setLoadingLocation(true);
+
+    try {
+      const coordinates = await getUserCoordinates(true);
+
+      if (!coordinates) {
+        Alert.alert('Location unavailable', 'Please enable location access in your phone settings.');
+        return;
+      }
+
+      if (showAddStore) {
+        const addresses = await Location.reverseGeocodeAsync({
+          latitude: coordinates.latitude,
+          longitude: coordinates.longitude,
+        });
+
+        const address = addresses[0];
+
+        if (!address) {
+          Alert.alert('Address unavailable', 'Please enter the store address manually.');
+
+          return;
+        }
+        const formattedAddress = [
+          [address.streetNumber, address.street].filter(Boolean).join(' '),
+          address.city,
+          address.region,
+          address.postalCode,
+        ].filter(Boolean).join(', ');
+
+        setStoreLocation(formattedAddress);
+        setLatitude(coordinates.latitude);
+        setLongitude(coordinates.longitude);
+      } else {
+        // Retrieve stores within 4 miles
+        const results = await getStoresByLocation(
+          coordinates.latitude,
+          coordinates.longitude
+        );
+
+        // Save the returned stores, already sorted
+        setNearbyStores(results);
+
+        setQuery('');
+
+        setShowNearbyStores(true);
+
+      }
+    } catch (error) {
+      Alert.alert(
+        'Location error', showAddStore ? 'Unable to retrieve your current address.' : 'Unable to retrieve nearby stores. Try again.'
+      );
+    } finally {
+      setLoadingLocation(false);
+    }
   };
 
   // TODO(backend): needs a POST /api/v1/stores endpoint.
   const addStore = () => {
     setStoreName(query.trim());
     setStoreLocation('');
+    setLatitude(null);
+    setLongitude(null);
     setShowAddStore(true);
   };
 
@@ -107,18 +181,20 @@ export function StorePickerScreen({ navigation }: Props) {
       const result = await createStore({
         storeName: storeName.trim(),
         storeLocation: storeLocation.trim() || null,
-        latitude: null,
-        longitude: null,
+        latitude: latitude,
+        longitude: longitude,
       });
       const newStore: Store = {
         id: result.id,
         name: storeName.trim(),
         location: storeLocation.trim() || null,
+        latitude: latitude,
+        longitude: longitude,
       };
 
       // Save the new store as the users selection
       setStore(newStore, 'user');
-      // refresh cached store searches 
+      // refresh cached store searches
       await queryClient.invalidateQueries({ queryKey: ['stores'] });
 
       setShowAddStore(false);
@@ -143,9 +219,9 @@ export function StorePickerScreen({ navigation }: Props) {
   );
 
   let body;
-  if (isPending) {
+  if (loadingLocation || (!showNearbyStores && isPending)) {
     body = <PickerRowsSkeleton />;
-  } else if (isError) {
+  } else if (!showNearbyStores && isError) {
     body = (
       <StateMessage
         icon="wifi-off"
@@ -157,21 +233,24 @@ export function StorePickerScreen({ navigation }: Props) {
   } else {
     body = (
       <FlatList
-        data={stores}
+        data={displayedStores}
         keyExtractor={(store) => store.id}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.list}
         ItemSeparatorComponent={RowGap}
         ListHeaderComponent={
           <Text style={styles.sectionLabel}>
-            {searching
-              ? matchCount(stores.length, debouncedQuery.trim())
-              : 'Near you'}
+            {showNearbyStores
+              ? `${displayedStores.length} stores within 5 miles`
+              : searching ? matchCount(displayedStores.length,debouncedQuery.trim()) : 'Search for a store!'}
           </Text>
         }
         ListEmptyComponent={
           <Text style={styles.empty}>
-            Try a different name, or add the store.
+            {showNearbyStores
+              ? 'No stores found within 5 miles. You can create a store below.'
+              : 'Try a different name, or create the store.'
+            }
           </Text>
         }
         ListFooterComponent={<View style={styles.footer}>{addStoreLink}</View>}
@@ -190,7 +269,7 @@ export function StorePickerScreen({ navigation }: Props) {
 
   return (
     <PickerLayout
-      title = 'Choose a Store'
+      title='Choose a Store'
       leading="close"
       onLeadingPress={() => navigation.goBack()}
       buttonLabel={selected ? `Use ${selected.name}` : 'Choose a store'}
@@ -200,12 +279,20 @@ export function StorePickerScreen({ navigation }: Props) {
       <View style={styles.top}>
         <SearchBar
           value={query}
-          onChangeText={setQuery}
+          onChangeText={(text) => {
+            if (loadingLocation) return;
+
+            setQuery(text);
+
+            //Switch back to regular name based search instead of nearby stores
+            setShowNearbyStores(false);
+          }}
           placeholder="Search stores"
           accessibilityLabel="Search stores"
         />
         <Pressable
           onPress={useCurrentLocation}
+          disabled={loadingLocation || savingStore}
           accessibilityRole="button"
           hitSlop={6}
           style={({ pressed }) => [
@@ -213,8 +300,19 @@ export function StorePickerScreen({ navigation }: Props) {
             pressed && styles.pressed,
           ]}
         >
-          <Feather name="navigation" size={18} color={colors.positive} />
-          <Text style={styles.locationText}>Use my current location</Text>
+          {/* <Feather name="navigation" size={18} color={colors.positive} />
+          <Text style={styles.locationText}>Use my current location</Text> */}
+          {/* Display a loading spinner while getting GPS coordinates/stores/address */}
+          {loadingLocation ? (<ActivityIndicator size="small" color={colors.positive} />
+          ) : (
+            <Feather name="navigation" size={18} color={colors.positive}/>
+          )
+        }
+
+        <Text style={styles.locationText}>
+          {loadingLocation ? showAddStore ?
+          'Retrieving location...' : 'Finding nearby stores...' : 'User my current location'}
+          </Text>
         </Pressable>
       </View>
       <View style={styles.body}>

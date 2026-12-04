@@ -2,6 +2,8 @@ import type { Store } from '../types/price';
 import { apiPost, apiGet } from './api';
 import { getAuthToken } from './auth';
 
+import { getUserCoordinates, calculateStoreDistanceMiles, } from './haversine';
+
 const USE_MOCK_DATA = process.env.EXPO_PUBLIC_USE_MOCK_DATA !== 'false';
 
 type ApiStore = {
@@ -95,8 +97,8 @@ export async function getNearbyStores(
     await new Promise((resolve) =>
       setTimeout(resolve, MOCK_DELAY)
     );
-    const simplify = (text: string) => 
-      text.toLowerCase().replace(/['']/g,'').trim();
+    const simplify = (text: string) =>
+      text.toLowerCase().replace(/['']/g, '').trim();
 
     const q = simplify(query);
 
@@ -112,7 +114,7 @@ export async function getNearbyStores(
 
   const token = await getAuthToken();
 
-  if (!token){
+  if (!token) {
     throw new Error('You must be logged in to search stores.');
   }
 
@@ -121,11 +123,96 @@ export async function getNearbyStores(
     token
   );
 
-  return results.map((store) => ({
+  const userLocation = await getUserCoordinates();
+
+  return results.map((store): Store => {
+    let distanceMi: number | undefined;
+
+    if (userLocation) {
+      try {
+        distanceMi = calculateStoreDistanceMiles(
+          userLocation.latitude,
+          userLocation.longitude,
+          store.latitude,
+          store.longitude
+        ) ?? undefined;
+      } catch {
+        distanceMi = undefined;
+      }
+    }
+    return {
+      id: store.id,
+      name: store.storeName,
+      location: store.storeLocation,
+      latitude: store.latitude ?? null,
+      longitude: store.longitude ?? null,
+      distanceMi,
+    };
+  }).sort(byDistance);
+
+
+}
+
+// Retrieves existing stores from the database based on the users locartion
+
+export async function getStoresByLocation(
+  latitude: number,
+  longitude: number
+): Promise<Store[]>{
+
+  // Maximum radius (miles) to search around the user
+  const radiusMiles = 5;
+
+  // 1 latitude = 69 miles
+  // Convert the 5 mile radius into degrees
+  // get north and south distance
+  const latitudeDelta = radiusMiles/69;
+
+  // longitude formula
+  // PI / 180 to convert degrees to radians (for math.cos)
+  const longitudeDelta = radiusMiles / (69 * Math.cos(latitude * Math.PI / 180));
+
+  // Authentication token
+  const token = await getAuthToken();
+
+  if(!token){
+    throw new Error('You must be logged in to search stores.');
+  }
+
+  // Create the boundaries around the user to see how far to search
+  // Prevent excedding latitude and longitude ranges
+  // Convert to string for URL query parameters
+  const params = new URLSearchParams({
+    min_latitude: String(Math.max(-90, latitude - latitudeDelta)), // south
+    max_latitude: String(Math.min(90, latitude + latitudeDelta)), // north
+    min_longitude: String(Math.max(-180, longitude - longitudeDelta)), // west
+    max_longitude: String(Math.min(180, longitude + longitudeDelta)), // east
+  });
+
+  // Pass the 4 boundaries as URL query paramters
+  const results = await apiGet<ApiStore[]>(
+    `/api/v1/stores/nearby?${params.toString()}`,
+    token
+  );
+
+  // Get the results and exclude stores not in range/without valid distance
+
+  return results.map((store): Store => ({
     id: store.id,
     name: store.storeName,
     location: store.storeLocation,
-  }));
+    latitude: store.latitude ?? null,
+    longitude: store.longitude ?? null,
+    distanceMi: calculateStoreDistanceMiles(
+      latitude,
+      longitude,
+      store.latitude,
+      store.longitude
+    ) ?? undefined,
+  })).filter(
+    store=>
+      store.distanceMi !== undefined && store.distanceMi <=radiusMiles
+  ).sort(byDistance);
 }
 
 /** The store the user is most likely standing in: the closest one. */

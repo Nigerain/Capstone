@@ -91,7 +91,7 @@ CONTAINER_SIZE_LINE = re.compile(r"\bGAL\b|\bFL\s*OZ\b", re.IGNORECASE)
 # matches ALL-CAPS and Title Case name-shaped lines, including accents ("Crème")
 # possessive quantifiers (*+) prevent ReDoS, don't remove them
 NAME_LINE_PATTERN = re.compile(
-    r"^(?=.{3,}$)(?:\d+%\s+)?(?:[A-ZÀ-ÖØ-Þ][A-Za-zÀ-ÖØ-öø-ÿ'\-]*\s*)+$"
+    r"^(?=.{3,}$)(?:\d+%\s++)?(?:[A-ZÀ-ÖØ-Þ][A-Za-zÀ-ÖØ-öø-ÿ'\-]*+\s*+)+$"
 )
 # regulatory text and shelf-tag promo text (e.g. "New Low Price"), excluded since both are name-shaped too
 NOISE_LINE_PATTERN = re.compile(

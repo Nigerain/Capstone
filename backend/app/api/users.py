@@ -53,40 +53,40 @@ def get_user_stats(
     credentials: HTTPAuthorizationCredentials = Depends(security),
 ):
     """
-    Retrieve a user's account information and public price submission count. 
+    Retrieve a user's account information and public price submission count.
     User must be authenticated.
     """
-    
-    try: 
+
+    try:
         result = db_get_user_stats(
             user_id=user_id,
             id_token=credentials.credentials,
         )
-        
+
         if not result.get("user"):
             raise HTTPException(
                 status_code=404,
                 detail="User not found.",
             )
-            
+
         return{
             "user": result.get("user"),
             "totalSubmissions": result.get("totalSubmissions"),
         }
     except HTTPException:
         raise
-    
+
     except DataConnectError as e:
         print(f"Data Connect user statistics error: {e.code}: {e.message}")
-        
+
         raise HTTPException(
             status_code=502,
             detail="Unable to retrieve user statistics.",
         )
-        
+
     except Exception as e:
         print(f"Unexpected user statistics error: {type(e).__name__}: {e}")
-        
+
         raise HTTPException(
             status_code=502,
             detail="Unable to retrieve user statistics.",
@@ -105,15 +105,15 @@ def get_submitter_vote_history(
     Retrieve a user's public price submission history
     and the upvotes/downvotes received on each submission.
     """
-    
-    try: 
+
+    try:
         history = db_get_submitter_vote_history(
             user_id=user_id,
             limit=limit,
             offset=offset,
             id_token=credentials.credentials,
         )
-        
+
         return {
             "userId": user_id,
             "priceHistory": history,
@@ -121,17 +121,16 @@ def get_submitter_vote_history(
         }
     except DataConnectError as e:
         print(f"Data connect vote history error: {e.code}: {e.message}")
-        
+
         raise HTTPException(
             status_code=502,
             detail="Unable to retrieve submission voting history.",
         )
-        
+
     except Exception as e:
         print(f"Unexpected vote history error: {type(e).__name__}: {e}")
-        
+
         raise HTTPException(
             status_code=502,
             detail="Unable to retrieve submission voting history.",
         )
-    

@@ -7,6 +7,8 @@ export interface ApiStore {
     id: string;
     storeName: string;
     storeLocation: string; // e.g. "New York, NY", a city, not coordinates
+    latitude?: number | null;
+    longitude?: number | null;
   }
   
   export interface ApiItem {

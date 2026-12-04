@@ -1,4 +1,10 @@
+from pathlib import Path
+
+from dotenv import load_dotenv
 from fastapi import FastAPI
+
+# Load backend environment settings
+load_dotenv(Path(__file__).resolve().parent.parent / ".env", override=False)
 
 from app.api import items,auth, prices, ocr, stores, users
 from app import firebase

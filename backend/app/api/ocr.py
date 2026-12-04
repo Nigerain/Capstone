@@ -1,5 +1,7 @@
-from fastapi import APIRouter, Depends, File, UploadFile, HTTPException
+from fastapi import APIRouter, Depends, File, UploadFile, HTTPException, Request
 from app.api.auth import get_current_user
+from io import BytesIO
+from starlette.concurrency import run_in_threadpool
 
 from app.service.ocr_scanner import scan_price_bytes
 
@@ -63,8 +65,12 @@ async def scan_price(
             detail="Daily OCR scan limit reached",
         )
 
+    user_scans["count"] += 1
+
     try:
-        result = scan_price_bytes(image_bytes)
+        result = await run_in_threadpool(scan_price_bytes, image_bytes)
+    except RuntimeError:
+        raise HTTPException(status_code=503, detail="OCR Service unavailable") from None
 
     except Exception as e:
         print("OCR processing error:", str(e))
@@ -79,9 +85,36 @@ async def scan_price(
             detail="The image could not be read. Please try another photo.",
         )
 
-    user_scans["count"] += 1
-
     return {
         **result,
         "scansRemaining": DAILY_SCAN_LIMIT - user_scans["count"],
     }
+
+
+@router.post("/scan-jpeg", response_model=OCRScanResponse)
+async def scan_jpeg(
+    request: Request,
+    current_user: dict = Depends(get_current_user),
+):
+    if (
+        request.headers.get("content-type", "").split(";")[0].strip().lower()
+        != "image/jpeg"
+    ):
+        raise HTTPException(status_code=415, detail="Expected image/jpeg")
+
+    photo = BytesIO()
+
+    async for chunk in request.stream():
+        if photo.tell() + len(chunk) > MAX_IMAGE_SIZE:
+            photo.close()
+            raise HTTPException(status_code=413, detail="Image must be 5 MB or smaller")
+        photo.write(chunk)
+
+    photo.seek(0)
+
+    image = UploadFile(photo, filename="price-tag.jpg", headers=request.headers)
+
+    try:
+        return await scan_price(image=image, current_user=current_user)
+    finally:
+        await image.close()

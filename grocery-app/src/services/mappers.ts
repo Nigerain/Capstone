@@ -53,7 +53,9 @@ export function toPrice(entry: ApiPriceEntry): Price {
     unit: parseUnitSize(entry.item).sizeUnit ?? undefined,
     store: entry.store.storeName,
     storeId: normalizeId(entry.store.id),
-    // distanceMi: left out until stores have coordinates
+    storeLatitude: entry.store.latitude ?? null,
+    storeLongitude: entry.store.longitude ?? null,
+    // // distanceMi: left out until stores have coordinates
     submittedAt: entry.dateRecorded,
     isOwnSubmission: entry.isOwnSubmission,
     confirmCount: entry.confirmCount,
