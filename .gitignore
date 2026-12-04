@@ -67,3 +67,7 @@ backend/firebase-service-account.json
 
 # python virtual environment
 .venv*/
+
+# OCR experiment output and service account credentials
+ocr-decision-*.json
+*service-account*.json
