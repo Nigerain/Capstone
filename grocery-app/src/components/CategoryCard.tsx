@@ -1,36 +1,27 @@
-import { Feather } from '@expo/vector-icons';
-import {
-  Image,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-  type ImageSourcePropType,
-} from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { colors, radius, spacing, typography } from '../theme';
+import { CATEGORY_VISUALS } from '../constants/itemVisuals';
+import { colors, spacing, typography } from '../theme';
+import type { Category } from '../types/price';
 
 type Props = {
-  name: string;
-  image?: ImageSourcePropType; // category illustration; a placeholder icon shows until it's added
+  name: Category;
   onPress?: () => void;
 };
 
-export function CategoryCard({ name, image, onPress }: Props) {
+// A row in Home's "Browse categories" (Figma "Home Screen – v3b"):
+// the whole row in the category's tint, with its icon in a white square.
+export function CategoryCard({ name, onPress }: Props) {
+  const { tint, color, Icon } = CATEGORY_VISUALS[name];
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={`Browse ${name}`}
-      style={({ pressed }) => [styles.card, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.card, { backgroundColor: tint }, pressed && styles.pressed]}
     >
-      {/* White oval behind the illustration, like the Figma design */}
-      <View style={styles.oval}>
-        {image ? (
-          <Image source={image} style={styles.image} resizeMode="contain" />
-        ) : (
-          <Feather name="shopping-bag" size={22} color={colors.textMuted} />
-        )}
+      <View style={styles.iconBox}>
+        <Icon size={28} color={color} strokeWidth={2} absoluteStrokeWidth />
       </View>
       <Text style={typography.title}>{name}</Text>
     </Pressable>
@@ -42,19 +33,17 @@ const styles = StyleSheet.create({
     height: 71,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.lg,
-    paddingHorizontal: spacing.md,
-    backgroundColor: colors.card,
-    borderRadius: radius.card,
+    gap: spacing.md,
+    paddingHorizontal: 14,
+    borderRadius: 16,
   },
   pressed: { opacity: 0.8 },
-  oval: {
-    width: 75,
-    height: 55,
-    borderRadius: radius.round,
+  iconBox: {
+    width: 52,
+    height: 52,
+    borderRadius: 14,
     backgroundColor: colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  image: { width: 47, height: 47 },
 });

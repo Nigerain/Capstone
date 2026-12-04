@@ -1,7 +1,9 @@
 import { Feather } from '@expo/vector-icons';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { colors, fonts, radius } from '../theme';
+import type { Category } from '../types/price';
+import { ItemImage } from './ItemImage';
 import { formatPrice } from '../utils/format';
 
 // Sizes from the Figma components "Shelf Card" and "Shelf See All Card".
@@ -15,12 +17,22 @@ type Props = {
   price: number; // lowest reported price
   unitPrice: string | null; // "$0.04/oz"
   store: string; // "Key Food · 0.4 mi"
+  category: Category; // the shelf's category, for the icon and tint
   imageUri?: string;
   onPress: () => void;
 };
 
 // One product on a category shelf: lowest price near you and where it is.
-export function ShelfCard({ name, brandSize, price, unitPrice, store, imageUri, onPress }: Props) {
+export function ShelfCard({
+  name,
+  brandSize,
+  price,
+  unitPrice,
+  store,
+  category,
+  imageUri,
+  onPress,
+}: Props) {
   return (
     <Pressable
       onPress={onPress}
@@ -28,13 +40,13 @@ export function ShelfCard({ name, brandSize, price, unitPrice, store, imageUri, 
       accessibilityLabel={`${name}, ${formatPrice(price)} at ${store}`}
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}
     >
-      <View style={styles.imageBox}>
-        {imageUri ? (
-          <Image source={{ uri: imageUri }} style={styles.image} resizeMode="contain" />
-        ) : (
-          <Feather name="shopping-bag" size={22} color={colors.textMuted} />
-        )}
-      </View>
+      <ItemImage
+        name={name}
+        category={category}
+        imageUri={imageUri}
+        iconSize={36}
+        style={styles.imageBox}
+      />
 
       {/* Always two lines tall, so every card in a row lines up */}
       <Text style={styles.name} numberOfLines={2}>
@@ -86,15 +98,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   pressed: { opacity: 0.7 },
-  imageBox: {
-    height: 76,
-    borderRadius: radius.image,
-    backgroundColor: colors.field,
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-  },
-  image: { width: '100%', height: '100%' },
+  imageBox: { height: 76, borderRadius: radius.image },
   name: {
     height: 32,
     fontFamily: fonts.semibold,

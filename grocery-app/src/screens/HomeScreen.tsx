@@ -1,36 +1,17 @@
 import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
 import { useNavigation } from '@react-navigation/native';
-import {
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-  type ImageSourcePropType,
-} from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { CategoryCard } from '../components/CategoryCard';
 import { ProductCard } from '../components/ProductCard';
+import { CATEGORIES } from '../constants/categories';
 import { useHideTabBarOnScroll } from '../hooks/useHideTabBarOnScroll';
 import { usePriceDrops } from '../hooks/usePriceDrops';
 import { colors, spacing, typography } from '../theme';
-import type { Category } from '../types/price';
 import { formatDistance, formatSize, formatStoreLine } from '../utils/format';
 
 // How many price drops to show on Home.
 const MAX_DROPS = 3;
-
-// Export each illustration from the Home Screen frame in Figma into
-// assets/categories/, then uncomment its line. Until then a placeholder icon shows.
-const CATEGORIES: { name: Category; image?: ImageSourcePropType }[] = [
-  { name: 'Dairy' /* image: require('../../assets/categories/dairy.png') */ },
-  { name: 'Meat' /* image: require('../../assets/categories/meat.png') */ },
-  {
-    name: 'Produce' /* image: require('../../assets/categories/produce.png') */,
-  },
-  { name: 'Pantry' /* image: require('../../assets/categories/pantry.png') */ },
-  { name: 'Frozen Foods' /* image: require('../../assets/categories/frozen.png') */ },
-  { name: 'Bread & Bakery' /* image: require('../../assets/categories/bakery.png') */ },
-];
 
 export function HomeScreen() {
   const navigation = useNavigation();
@@ -59,6 +40,8 @@ export function HomeScreen() {
           price={price.price}
           store={formatStoreLine(price)}
           dropPercent={dropPercent}
+          itemName={item.name}
+          category={item.category}
           imageUri={item.imageUri}
           onPress={() =>
             navigation.navigate('ProductDetail', { itemId: item.id })
@@ -80,11 +63,10 @@ export function HomeScreen() {
     >
       <Text style={typography.heading}>Browse categories</Text>
       <View style={styles.list}>
-        {CATEGORIES.map(({ name, image }) => (
+        {CATEGORIES.map((name) => (
           <CategoryCard
             key={name}
             name={name}
-            image={image}
             onPress={() => navigation.navigate('Category', { category: name })}
           />
         ))}
