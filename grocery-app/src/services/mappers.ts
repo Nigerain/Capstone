@@ -1,5 +1,6 @@
 import type { ApiItem, ApiPriceEntry } from '../types/api';
 import type { Item, Price } from '../types/price';
+import { calculateStoreDistanceMiles } from './haversine';
 
 // The backend sends the same ID in two formats:
 //   "f34daf33e3c94acdab57cd3d8a729de7" and "f34daf33-e3c9-4acd-ab57-cd3d8a729de7"
@@ -45,7 +46,26 @@ export function parseUnitSize(item: ApiItem): { size: number | null; sizeUnit: s
 }
 
 // One backend price entry → one app Price
-export function toPrice(entry: ApiPriceEntry): Price {
+// export function toPrice(entry: ApiPriceEntry): Price {
+export function toPrice(
+  entry: ApiPriceEntry,
+  userLocation?: { latitude: number; longitude: number } | null): Price {
+  // calculate distrance if location available
+  let distanceMi: number | undefined;
+
+  if (userLocation) {
+    try {
+      distanceMi = calculateStoreDistanceMiles(
+        userLocation.latitude,
+        userLocation.longitude,
+        entry.store.latitude,
+        entry.store.longitude
+      ) ?? undefined;
+    } catch {
+      distanceMi = undefined;
+    }
+  }
+
   return {
     id: normalizeId(entry.id),
     itemName: entry.item.itemName,
@@ -55,7 +75,7 @@ export function toPrice(entry: ApiPriceEntry): Price {
     storeId: normalizeId(entry.store.id),
     storeLatitude: entry.store.latitude ?? null,
     storeLongitude: entry.store.longitude ?? null,
-    // // distanceMi: left out until stores have coordinates
+    distanceMi,
     submittedAt: entry.dateRecorded,
     isOwnSubmission: entry.isOwnSubmission,
     confirmCount: entry.confirmCount,
@@ -65,7 +85,13 @@ export function toPrice(entry: ApiPriceEntry): Price {
 }
 
 // A backend item (plus its price entries, if we have them) → one app Item
-export function toItem(apiItem: ApiItem, entries: ApiPriceEntry[] = []): Item {
+export function toItem(
+  apiItem: ApiItem,
+  entries: ApiPriceEntry[] = [],
+  userLocation?: {latitude: number; longitude: number
+  } | null
+) : Item {
+
   const { size, sizeUnit } = parseUnitSize(apiItem);
   return {
     id: normalizeId(apiItem.id),
@@ -73,6 +99,6 @@ export function toItem(apiItem: ApiItem, entries: ApiPriceEntry[] = []): Item {
     brand: apiItem.brand,
     size,
     sizeUnit,
-    prices: entries.map(toPrice),
+    prices: entries.map(entry => toPrice(entry,userLocation)),
   };
 }

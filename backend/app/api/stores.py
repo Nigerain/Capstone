@@ -49,7 +49,7 @@ def nearby_stores_endpoint(
             max_longitude=max_longitude,
             id_token=credentials.credentials,
         )
-    except exce as e:
+    except Exception as e:
         print(f"Data Connect error: {type(e).__name__}: {e}")
         raise HTTPException(status_code=502, detail="Unable to retrieve nearby stores")
 

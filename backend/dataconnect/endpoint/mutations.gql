@@ -194,6 +194,57 @@ mutation CreateItem(
   )
 }
 
+# assign an existing grocery item to a category
+mutation AssignItemCategory(
+  $itemId: UUID!
+  $categoryName: String!
+) @auth(level:USER) @transaction {
+  assignedCategory: _execute(
+    sql:"""
+      WITH selected_category AS (
+        SELECT id
+        FROM category
+        WHERE LOWER(TRIM(category_name)) =
+        LOWER(TRIM($2::text))
+        ORDER BY id
+        LIMIT 1
+
+      ),
+
+      new_category AS (
+        INSERT INTO category (id, category_name)
+        SELECT gen_random_uuid(), TRIM($2::text)
+        WHERE NOT EXISTS (
+          SELECT 1 FROM selected_category
+        )
+        RETURNING id
+      ),
+      destination AS (
+        SELECT id FROM selected_category
+        UNION ALL
+        SELECT id FROM new_category
+
+      )
+
+      INSERT INTO item_category (item_id, category_id)
+      SELECT $1::uuid, id
+      FROM destination
+      WHERE NOT EXISTS (
+        SELECT 1
+        FROM item_category
+        WHERE item_id = $1::uuid
+      )
+      ON CONFLICT (item_id, category_id)
+      DO NOTHING
+
+      """
+      params: [
+        $itemId
+        $categoryName
+      ]
+  )
+}
+
 # verify they're logged in and authenticated before letting them make stores.
 mutation CreateStore(
   $storeName: String!
@@ -208,9 +259,7 @@ mutation CreateStore(
       latitude: $latitude
       longitude: $longitude
     }
-  ) { 
-    id
-  }
+  )
 }
 
 # let users upvote or downvote a submitted price.

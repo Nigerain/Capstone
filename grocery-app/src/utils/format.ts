@@ -45,9 +45,11 @@ export function formatBrandSize(item: Item): string {
 
 // "Key Food · 0.4 mi", or just "Key Food" when the distance is unknown
 export function formatStoreLine(price: Price): string {
-  return price.distanceMi != null
-    ? `${price.store} · ${formatDistance(price.distanceMi)}`
-    : price.store;
+  if (price.distanceMi == null){
+    return price.store;
+  }
+
+  return `${price.store} · ${price.distanceMi.toFixed(1)} mi away`
 }
 
 // "$3.53/lb" for this item at this price, or null when the size is unknown

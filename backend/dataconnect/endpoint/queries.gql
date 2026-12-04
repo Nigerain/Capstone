@@ -20,6 +20,42 @@ query SearchItems($pattern: String!) @auth(level: USER) {
   }
 }
 
+# grab items in the selected category
+query GetCategoryItems(
+  $categoryName: String!
+) @auth(level: USER){
+  items: _select(
+    sql: """
+    SELECT i.id,
+    i.item_name AS "itemName",
+    i.brand,
+    i.unit_amount AS "unitAmount",
+    i.unit
+
+    FROM item i
+    JOIN item_category ic ON ic.item_id = i.id
+    JOIN category c ON c.id = ic.category_id
+
+    WHERE LOWER(TRIM(c.category_name))=LOWER(TRIM($1::text))
+
+    AND EXISTS(
+      SELECT 1
+      FROM price_record pr
+      JOIN price_submission ps
+      ON ps.price_record_id = pr.id
+      WHERE pr.item_id = i.id
+      AND pr.is_public = TRUE
+      AND ps.ended_at IS NULL
+    )
+
+    ORDER BY i.item_name ASC
+    """
+
+    params: [$categoryName]
+
+  )
+}
+
 # grab the item's public prices with active submitters.
 query GetItemPrices($itemId: UUID!) @auth(level: USER) {
   priceRecords: _select(
@@ -45,7 +81,7 @@ query GetItemPrices($itemId: UUID!) @auth(level: USER) {
           WHERE pv.price_record_id = pr.id AND pv.is_upvote = FALSE
         ) AS "disputeCount",
         (
-          SELECT CASE 
+          SELECT CASE
             WHEN pv.is_upvote = TRUE THEN 'up'
             ELSE 'down'
           END

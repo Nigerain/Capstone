@@ -211,7 +211,7 @@ export const OTHER_SHELF = 'Other';
 
 // Shelves with fewer items than this are hidden, so a thin row
 // of one lonely card doesn't make the screen look broken.
-export const MIN_SHELF_ITEMS = 2;
+export const MIN_SHELF_ITEMS = 1;
 
 // Show "See all" only when a shelf has more items than fit in its row.
 export const SHELF_PREVIEW_COUNT = 10;

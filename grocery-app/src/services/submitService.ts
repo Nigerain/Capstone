@@ -135,13 +135,15 @@ export async function submitPrice(
     }
   );
 
+
+
   console.log('[SUBMIT] Search response: ', JSON.stringify(searchResult));
 
-  // Normalize text 
+  // Normalize text
   const normalize = (value: string | null | undefined) =>
     (value ?? '').trim().toLowerCase();
 
-  // find a matching item 
+  // find a matching item
   const existingItem = searchResult.results.find(
     (item) => normalize(item.itemName) === normalize(body.item.itemName) &&
       normalize(item.brand) === normalize(body.item.brand) &&
@@ -176,12 +178,23 @@ export async function submitPrice(
     itemId = createdItem.id;
   }
 
-  console.log('[SUBMIT] Submitting price: ', {
-    itemId,
-    storeId: body.storeId,
-    price: body.price,
-    isPublic: body.isPublic,
-  });
+  await apiRequest<{ message: string }>(
+    `/api/v1/items/${encodeURIComponent(itemId)}/category`,
+    {
+      method: 'POST',
+      body: {
+        category: body.item.category,
+      },
+      token,
+    }
+  );
+
+  // console.log('[SUBMIT] Submitting price: ', {
+  //   itemId,
+  //   storeId: body.storeId,
+  //   price: body.price,
+  //   isPublic: body.isPublic,
+  // });
   // Submit the price using item and store ids
   await apiRequest<{ message: string }>(
     '/api/v1/prices',

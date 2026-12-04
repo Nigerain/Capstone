@@ -46,7 +46,7 @@ def get_nearby_stores(
     max_latitude: float,
     min_longitude: float,
     max_longitude: float,
-    id_token: str
+    id_token: str,
 ):
     response = requests.post(
         DATA_CONNECT_URL,
@@ -59,21 +59,32 @@ def get_nearby_stores(
             "variables": {
                 "minLatitude": min_latitude,
                 "maxLatitude": max_latitude,
-                "min_longitude": min_longitude,
-                "max_longitude": max_longitude,
+                "minLongitude": min_longitude,
+                "maxLongitude": max_longitude,
             },
         },
         timeout=15,
     )
+
+    print("Nearby stores http status:", response.status_code)
+    if not response.ok:
+        print("nearby stores firebase error:", response.text)
 
     response.raise_for_status()
 
     result = response.json()
 
     if result.get("errors"):
+        print("Nearby stores GraphQL errors:", result["errors"])
+
+    if result.get("errors"):
+        print("nearby stores firebase errors:", result["errors"])
+
+    if result.get("errors"):
         raise DataConnectError("Nearby stores query failed")
 
     return result.get("data", {}).get("stores", [])
+
 
 # Search Items in database
 def search_items(pattern: str, id_token: str):
@@ -95,6 +106,33 @@ def search_items(pattern: str, id_token: str):
 
     if result.get("errors"):
         raise ValueError("Data Connect query failed")
+
+    return result.get("data", {}).get("items", [])
+
+
+# Get groceries in a selected category (only public)
+def get_category_items(category_name: str, id_token: str):
+
+    response = requests.post(
+        DATA_CONNECT_URL,
+        headers={
+            "X-FireBase-Auth-Token": id_token,
+            "Content-Type": "application/json",
+        },
+        json={
+            "operationName": "GetCategoryItems",
+            "variables": {
+                "categoryName": category_name,
+            },
+        },
+        timeout=15,
+    )
+
+    response.raise_for_status()
+    result = response.json()
+
+    if result.get("errors"):
+        raise ValueError(f"Data connect category query failed: {result['errors']}")
 
     return result.get("data", {}).get("items", [])
 
@@ -195,6 +233,38 @@ def create_item(
         raise ValueError(f"Data connect item creation failed: {result['errors']}")
 
     return result.get("data", {}).get("item_insert", {})
+
+
+# Assign the category of an item
+def assign_item_category(
+    item_id: str,
+    category_name: str,
+    id_token: str,
+):
+    response = requests.post(
+        DATA_CONNECT_URL.replace(":executeQuery", ":executeMutation"),
+        headers={
+            "X-FireBase-Auth-Token": id_token,
+            "Content-Type": "application/json",
+        },
+        json={
+            "operationName": "AssignItemCategory",
+            "variables": {
+                "itemId": item_id,
+                "categoryName": category_name,
+            },
+        },
+        timeout=15,
+    )
+
+    response.raise_for_status()
+
+    result = response.json()
+
+    if result.get("errors"):
+        raise ValueError(f"Data Connect category assignment failed: {result['errors']}")
+
+    return result.get("data", {}).get("assignedCategory")
 
 
 # Create User profile
@@ -468,7 +538,9 @@ def get_price_submitters(
 
     return result.get("data", {}).get("submitters", [])
 
+
 # Get Price record data for confidence calculation
+
 
 def get_price_confidence_data(price_record_id: str, id_token: str):
     response = requests.post(
@@ -494,12 +566,13 @@ def get_price_confidence_data(price_record_id: str, id_token: str):
 
     return result.get("data", {}).get("priceRecords", [])
 
+
 def create_store(
     store_name: str,
     store_location: Optional[str],
     latitude: Optional[float],
     longitude: Optional[float],
-    id_token: str
+    id_token: str,
 ):
     response = requests.post(
         DATA_CONNECT_URL.replace(":executeQuery", ":executeMutation"),

@@ -10,3 +10,6 @@ export * from './mockPriceService';
 // These two switch between mock and the real backend.
 export const searchItems = USE_MOCK_DATA ? mock.searchItems : real.searchItems;
 export const getItemById = USE_MOCK_DATA ? mock.getItemById : real.getItemById;
+
+export const getCategoryItems = USE_MOCK_DATA ? mock.getCategoryItems : real.getCategoryItems;
+export const getPriceDrops = USE_MOCK_DATA ? mock.getPriceDrops : real.getPriceDrops;
