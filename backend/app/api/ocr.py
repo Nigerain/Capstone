@@ -3,7 +3,7 @@ from app.api.auth import get_current_user
 from io import BytesIO
 from starlette.concurrency import run_in_threadpool
 
-from app.service.ocr_scanner import scan_price_bytes
+from app.ocr.extractor import scan_price_bytes
 
 from app.schemas.ocr import OCRScanResponse
 
