@@ -1,7 +1,9 @@
 import { Feather } from '@expo/vector-icons';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { colors, radius, spacing, typography } from '../theme';
+import type { Category } from '../types/price';
+import { ItemImage } from './ItemImage';
 import { formatPrice } from '../utils/format';
 
 type Props = {
@@ -13,6 +15,8 @@ type Props = {
   unitPrice?: string; // e.g. "$3.53/lb" (result only)
   isBest?: boolean; // shows the BEST badge (result only)
   dropPercent?: number; // e.g. 12 → "↘ 12%" (deal only)
+  itemName?: string; // item name without the size, for picking its icon (defaults to name)
+  category?: Category; // picks the icon and tint; guessed from the name when missing
   imageUri?: string;
   onPress?: () => void;
 };
@@ -26,6 +30,8 @@ export function ProductCard({
   unitPrice,
   isBest = false,
   dropPercent,
+  itemName,
+  category,
   imageUri,
   onPress,
 }: Props) {
@@ -38,14 +44,14 @@ export function ProductCard({
       accessibilityLabel={`${name}, ${formatPrice(price)} at ${store}`}
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}
     >
-      {/* Product image, or a placeholder icon until real photos exist */}
-      <View style={styles.imageBox}>
-        {imageUri ? (
-          <Image source={{ uri: imageUri }} style={styles.image} resizeMode="contain" />
-        ) : (
-          <Feather name="shopping-bag" size={20} color={colors.textMuted} />
-        )}
-      </View>
+      {/* Product photo, or the item's category icon until real photos exist */}
+      <ItemImage
+        name={itemName ?? name}
+        category={category}
+        imageUri={imageUri}
+        iconSize={26}
+        style={styles.imageBox}
+      />
 
       <View style={styles.info}>
         <Text style={typography.cardTitle} numberOfLines={1}>
@@ -91,15 +97,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.card,
   },
   pressed: { opacity: 0.8 },
-  imageBox: {
-    width: 57,
-    height: 47,
-    borderRadius: radius.image,
-    backgroundColor: colors.imageBox,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  image: { width: 39, height: 39 },
+  imageBox: { width: 57, height: 47, borderRadius: radius.card },
   info: { flex: 1, gap: 2 },
   storeHighlight: { color: colors.positive, fontSize: 12 },
   priceColumn: { alignItems: 'flex-end', gap: 2 },

@@ -1,10 +1,11 @@
 import { Feather } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ComparePricesSheet } from '../components/ComparePricesSheet';
+import { ItemImage } from '../components/ItemImage';
 import { Bone, Skeleton } from '../components/Skeleton';
 import { StateMessage } from '../components/StateMessage';
 import { VoteControl } from '../components/VoteControl';
@@ -70,13 +71,14 @@ export function ProductDetailScreen({ route, navigation }: Props) {
 
     return (
       <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.imageBox}>
-          {item.imageUri ? (
-            <Image source={{ uri: item.imageUri }} style={styles.image} resizeMode="contain" />
-          ) : (
-            <Feather name="shopping-bag" size={64} color={colors.textMuted} />
-          )}
-        </View>
+        <ItemImage
+          name={item.name}
+          category={item.category}
+          imageUri={item.imageUri}
+          iconSize={128}
+          strokeWidth={4}
+          style={styles.imageBox}
+        />
 
         <View>
           <Text style={typography.heading}>{item.name}</Text>
@@ -246,14 +248,7 @@ const styles = StyleSheet.create({
   },
   addPriceText: { fontFamily: fonts.semibold, fontSize: 15, color: colors.onDark },
   content: { paddingHorizontal: 20, paddingBottom: 40, gap: spacing.lg },
-  imageBox: {
-    height: 282,
-    borderRadius: 16,
-    backgroundColor: colors.imageBox,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  image: { width: '70%', height: '70%' },
+  imageBox: { height: 282, borderRadius: 16 },
   brandSize: { marginTop: spacing.xs, fontSize: 15 },
   bestCard: {
     flexDirection: 'row',

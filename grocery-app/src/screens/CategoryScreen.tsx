@@ -12,7 +12,7 @@ import { useCategoryShelves } from '../hooks/useCategoryShelves';
 import { isNetworkError } from '../services/api';
 import type { RootStackParamList } from '../navigation/types';
 import { colors, fonts, radius, spacing, typography } from '../theme';
-import type { Item } from '../types/price';
+import type { Category, Item } from '../types/price';
 import { formatItemUnitPrice, formatSize, formatStoreLine } from '../utils/format';
 import { getBestPrice } from '../utils/price';
 
@@ -82,6 +82,7 @@ export function CategoryScreen({ route, navigation }: Props) {
         ListHeaderComponent={<Text style={styles.subtitle}>Lowest reported prices near you</Text>}
         renderItem={({ item: shelf }) => (
           <ShelfRow
+            category={category}
             shelf={shelf}
             expanded={expanded.has(shelf.title)}
             onToggle={() => toggle(shelf.title)}
@@ -123,11 +124,13 @@ function byBestPrice(a: Item, b: Item): number {
 }
 
 function ShelfRow({
+  category,
   shelf,
   expanded,
   onToggle,
   onOpenItem,
 }: {
+  category: Category;
   shelf: Shelf;
   expanded: boolean;
   onToggle: () => void;
@@ -171,6 +174,7 @@ function ShelfRow({
               price={best.price}
               unitPrice={formatItemUnitPrice(item, best)}
               store={formatStoreLine(best)}
+              category={category}
               imageUri={item.imageUri}
               onPress={() => onOpenItem(item)}
             />

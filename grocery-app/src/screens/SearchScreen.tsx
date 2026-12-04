@@ -187,6 +187,8 @@ export default function SearchScreen() {
             unitPrice={formatItemUnitPrice(item, shown) ?? undefined}
             store={formatStoreLine(shown)}
             isBest={compareValue === lowestValue}
+            category={item.category}
+            imageUri={item.imageUri}
             onPress={() => navigation.navigate('ProductDetail', { itemId: item.id })}
           />
         )}
