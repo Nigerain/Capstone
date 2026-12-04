@@ -198,13 +198,19 @@ mutation CreateItem(
 mutation CreateStore(
   $storeName: String!
   $storeLocation: String
+  $latitude: Float
+  $longitude: Float
 ) @auth(level: USER) {
   store_insert(
     data: {
       storeName: $storeName
       storeLocation: $storeLocation
+      latitude: $latitude
+      longitude: $longitude
     }
-  )
+  ) { 
+    id
+  }
 }
 
 # let users upvote or downvote a submitted price.

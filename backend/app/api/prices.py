@@ -2,7 +2,11 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.security import HTTPAuthorizationCredentials
 from pydantic import BaseModel, Field
 import traceback
+import logging
+import requests
 
+from uuid import UUID
+from app.service.dataconnect import DataConnectError
 from app.api.auth import get_current_user, security
 from app.schemas.price import PriceCreate
 from app.service.dataconnect import create_price as db_create_price
@@ -259,33 +263,62 @@ def get_price_votes(
         )
 
 
+logger = logging.getLogger(__name__)
+
+
 @router.get("/{price_id}/confidence")
 def get_confidence(
     price_id: str,
     current_user: dict = Depends(get_current_user),
     credentials: HTTPAuthorizationCredentials = Depends(security),
 ):
+    if not price_id.strip():
+        raise HTTPException(status_code=400, detail="Price ID cannot be empty")
+    try: 
+        UUID(price_id)
+    except ValueError:
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid price ID format. A valid UUID is required."
+        )
+    
     try:
         return get_price_confidence(
             price_record_id=price_id,
             id_token=credentials.credentials,
         )
-
     except ValueError as e:
-        traceback.print_exc()
         if str(e) == "Price record not found":
             raise HTTPException(
                 status_code=404,
                 detail="Price record not found",
             )
+        if str(e) in (
+            "Data Connect price submitters query failed",
+            "Date Connect price confidence query failed",
+        ):
+            logger.exception("Data Connect query failed for price %s", price_id)
+            raise HTTPException(
+                status_code=502,
+                detail="Unable to retrieve price confidence data",
+            )
 
+        logger.exception("Invalid confidence data for price %s", price_id)
         raise HTTPException(
-            status_code=502, detail="Unable to calculate price confidence"
+            status_code=500,
+            detail="Unable to calculate price confidence",
         )
-    except Exception as e:
-        traceback.print_exc()
-        # print(f"Price confidence error: {type(e).__name__}: {e}")
+    except (DataConnectError, requests.exceptions.RequestException):
+        logger.exception("Data Connect request failed for price %s", price_id)
         raise HTTPException(
             status_code=502,
-            detail="Unable to calculate price confidence",
+            detail="Price confidence service is temporarily unavailable",
+        )
+    except Exception:
+        logger.exception(
+            "Unexpected confidence calculation error for price %s", price_id
+        )
+        raise HTTPException(
+            status_code=500,
+            detail="Internal server error while calculating price confidence",
         )

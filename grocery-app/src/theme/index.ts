@@ -37,6 +37,21 @@ export const colors = {
   pickerRowBorder: '#E4E0DE',
   pickerSelected: '#FFFBF0', // selected row fill; outline is `scanned`
   radioBorder: '#CFCACA', // empty radio circle
+  // Price Posted screen
+  closeButton: '#DCDBDB', // round X button
+  successRing: '#D7EDCB', // light green ring around the check
+  // Vote sheet
+  confirmedText: '#30562A', // "12 shoppers confirmed"
+  warningText: '#9A6A12', // "May be outdated", own-price banner
+  // Thumbs vote pill (Figma "VoteControl")
+  voteBorder: '#D9D6D1', // pill outline on Product Detail
+  voteIcon: '#6B6863', // thumbs before voting
+  voteActive: '#2E8B57', // thumbs up picked, pill outline in Compare Prices
+  voteActiveBg: '#E3F4E6', // pill fill after a thumbs up
+  accurateLabel: '#5E5A55', // "Accurate?"
+  // Activity tab
+  incorrectText: '#B3412F', // "3 voters marked this as incorrect"
+  incorrectBg: '#F6DCD6', // icon circle on that row
 } as const;
 
 export const fonts = {

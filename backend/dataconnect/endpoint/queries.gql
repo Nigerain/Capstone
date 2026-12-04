@@ -31,6 +31,31 @@ query GetItemPrices($itemId: UUID!) @auth(level: USER) {
         pr.price,
         pr.date_recorded AS "dateRecorded",
         pr.is_public AS "isPublic",
+        EXISTS(
+          SELECT 1
+          FROM price_submission ps
+          WHERE ps.price_record_id = pr.id AND ps.user_id = $2
+        ) AS "isOwnSubmission",
+        (
+          SELECT COUNT(*)
+          FROM price_vote pv
+          WHERE pv.price_record_id = pr.id AND pv.is_upvote = TRUE
+        ) AS "confirmCount",
+        (
+          SELECT COUNT(*)
+          FROM price_vote pv
+          WHERE pv.price_record_id = pr.id AND pv.is_upvote = FALSE
+        ) AS "disputeCount",
+        (
+          SELECT CASE 
+            WHEN pv.is_upvote = TRUE THEN 'up'
+            ELSE 'down'
+          END
+          FROM price_vote pv
+          WHERE pv.price_record_id = pr.id AND pv.user_id = $2
+          LIMIT 1
+        ) AS "myVote",
+
         jsonb_build_object(
           'id', i.id,
           'itemName', i.item_name,
@@ -57,7 +82,10 @@ query GetItemPrices($itemId: UUID!) @auth(level: USER) {
       ORDER BY pr.date_recorded DESC, pr.id DESC
       LIMIT 50
     """
-    params: [$itemId]
+    params: [
+      $itemId
+      {_expr: "auth.uid"}
+      ]
   )
 }
 

@@ -12,16 +12,19 @@ class PriceResponse(BaseModel):
     dateRecorded: date
     isPublic: bool
 
+
 class PriceItem(BaseModel):
     id: str
     itemName: str
     brand: Optional[str] = None
     unitSize: Optional[str] = None
 
+
 class PriceStore(BaseModel):
     id: str
     storeName: str
     storeLocation: Optional[str] = None
+
 
 class PriceHistoryRecord(BaseModel):
     id: str
@@ -30,6 +33,12 @@ class PriceHistoryRecord(BaseModel):
     isPublic: bool
     item: PriceItem
     store: PriceStore
+
+    # voting and ownership
+    isOwnSubmission: bool = False
+    confirmCount: int = 0
+    disputeCount: int = 0
+    myVote: Optional[str] = None
 
 
 class ItemPricesResponse(BaseModel):

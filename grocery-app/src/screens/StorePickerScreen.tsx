@@ -3,11 +3,13 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import {
+  ActivityIndicator,
   Alert,
   FlatList,
   Pressable,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from 'react-native';
 
@@ -18,17 +20,20 @@ import { StateMessage } from '../components/StateMessage';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
 import { useStores } from '../hooks/useStores';
 import type { RootStackParamList } from '../navigation/types';
-import { getNearbyStores } from '../services/storeService';
+import { createStore, getNearbyStores } from '../services/storeService';
 import { usePickerStore } from '../store/usePickerStore';
+
 import { colors, fonts, spacing } from '../theme';
 import type { Store } from '../types/price';
 import { formatDistance } from '../utils/format';
+
 
 type Props = NativeStackScreenProps<RootStackParamList, 'StorePicker'>;
 
 // "0.4 mi · Open until 10 PM", skipping whatever we don't know.
 function storeDetails(store: Store): string {
   return [
+    store.location,
     store.distanceMi != null ? formatDistance(store.distanceMi) : null,
     store.closesAt ? `Open until ${store.closesAt}` : null,
   ]
@@ -37,15 +42,24 @@ function storeDetails(store: Store): string {
 }
 
 // Built from the Figma frame "Store Picker". Opened from the Store field on
-// the price form; the choice goes back through usePickerStore.
+// the price form (the choice goes back through usePickerStore), or from
+// Profile's "Home store" row (the choice is saved in useSettingsStore).
 export function StorePickerScreen({ navigation }: Props) {
   const queryClient = useQueryClient();
-  const current = usePickerStore((s) => s.store);
+  const formStore = usePickerStore((s) => s.store);
   const setStore = usePickerStore((s) => s.setStore);
 
-  // Start with the form's store checked, so "Use Key Food" works right away.
-  const [selected, setSelected] = useState<Store | null>(current);
+
+  // Start with the current store checked, so "Use Key Food" works right away.
+  const [selected, setSelected] = useState<Store | null>(formStore);
   const [query, setQuery] = useState('');
+
+  const [showAddStore, setShowAddStore] = useState(false);
+  const [storeName, setStoreName] = useState('');
+  const [storeLocation, setStoreLocation] = useState('');
+  const [savingStore, setSavingStore] = useState(false);
+
+
   const debouncedQuery = useDebouncedValue(query, 250);
   const searching = debouncedQuery.trim().length > 0;
 
@@ -58,8 +72,8 @@ export function StorePickerScreen({ navigation }: Props) {
 
   const confirm = () => {
     if (!selected) return;
-    setStore(selected, 'user');
-    navigation.goBack();
+      setStore(selected, 'user');
+      navigation.goBack();
   };
 
   // TODO(location): ask for the phone's location (expo-location) and re-sort
@@ -74,8 +88,53 @@ export function StorePickerScreen({ navigation }: Props) {
   };
 
   // TODO(backend): needs a POST /api/v1/stores endpoint.
-  const addStore = () =>
-    Alert.alert('Coming soon', 'Adding a new store isn’t built yet.');
+  const addStore = () => {
+    setStoreName(query.trim());
+    setStoreLocation('');
+    setShowAddStore(true);
+  };
+
+  const saveStore = async () => {
+    if (!storeName.trim()) {
+      Alert.alert('Missing name', 'Please enter a store name.');
+      return;
+    }
+
+    if (savingStore) return;
+
+    setSavingStore(true);
+    try {
+      const result = await createStore({
+        storeName: storeName.trim(),
+        storeLocation: storeLocation.trim() || null,
+        latitude: null,
+        longitude: null,
+      });
+      const newStore: Store = {
+        id: result.id,
+        name: storeName.trim(),
+        location: storeLocation.trim() || null,
+      };
+
+      // Save the new store as the users selection
+      setStore(newStore, 'user');
+      // refresh cached store searches 
+      await queryClient.invalidateQueries({ queryKey: ['stores'] });
+
+      setShowAddStore(false);
+      navigation.goBack();
+
+    } catch (error) {
+      Alert.alert(
+        'Unable to add store',
+        error instanceof Error ? error.message : 'Please try again.'
+      );
+    } finally {
+      setSavingStore(false);
+    }
+
+  };
+
 
   const addStoreLink = (
     <Pressable onPress={addStore} accessibilityRole="button" hitSlop={8}>
@@ -131,7 +190,7 @@ export function StorePickerScreen({ navigation }: Props) {
 
   return (
     <PickerLayout
-      title="Choose a Store"
+      title = 'Choose a Store'
       leading="close"
       onLeadingPress={() => navigation.goBack()}
       buttonLabel={selected ? `Use ${selected.name}` : 'Choose a store'}
@@ -158,10 +217,50 @@ export function StorePickerScreen({ navigation }: Props) {
           <Text style={styles.locationText}>Use my current location</Text>
         </Pressable>
       </View>
-      <View style={styles.body}>{body}</View>
+      <View style={styles.body}>
+        {showAddStore ? (
+          <View style={{ gap: 16 }}>
+            <Text style={styles.sectionLabel}> Add a New Store</Text>
+
+            <TextInput
+              placeholder='Store name'
+              value={storeName}
+              onChangeText={setStoreName}
+              autoCapitalize='words'
+              style={styles.storeInput}
+            />
+
+            <TextInput
+              placeholder='Store location (e.g. Queens, NY)'
+              value={storeLocation}
+              onChangeText={setStoreLocation}
+              style={styles.storeInput}
+            />
+
+            <Pressable
+              onPress={saveStore}
+              disabled={savingStore}
+              style={styles.saveStoreButton}
+            >
+              {savingStore ? (
+                <ActivityIndicator color="#fff" />
+              ) : (
+                <Text style={styles.saveStoreText}>Save Store</Text>
+              )}
+            </Pressable>
+
+            <Pressable onPress={() => setShowAddStore(false)}>
+              <Text style={styles.addLink}>Cancel</Text>
+            </Pressable>
+          </View>
+        ) : (
+          <>{body}</>
+        )}
+      </View>
     </PickerLayout>
   );
 }
+
 
 function matchCount(count: number, query: string): string {
   return `${count} ${count === 1 ? 'store matches' : 'stores match'} “${query}”`;
@@ -208,5 +307,22 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: colors.positive,
     textAlign: 'center',
+  },
+  storeInput: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    padding: 16,
+    fontSize: 16,
+  },
+  saveStoreButton: {
+    backgroundColor: '#222222',
+    borderRadius: 25,
+    padding: 16,
+    alignItems: 'center',
+  },
+  saveStoreText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '600',
   },
 });

@@ -1,5 +1,16 @@
 import type { Store } from '../types/price';
+import { apiPost, apiGet } from './api';
+import { getAuthToken } from './auth';
 
+const USE_MOCK_DATA = process.env.EXPO_PUBLIC_USE_MOCK_DATA !== 'false';
+
+type ApiStore = {
+  id: string;
+  storeName: string;
+  storeLocation: string | null;
+  latitude: number | null;
+  longitude: number | null;
+};
 // Stores for the Store Picker.
 //
 // MOCK ONLY for now: the backend has no "list stores" endpoint yet
@@ -53,23 +64,68 @@ const MOCK_STORES: Store[] = [
   },
 ];
 
+export function findMockStore(id: string): Store | undefined {
+  return MOCK_STORES.find((store) => store.id === id);
+}
+
 // Closest first; stores with no distance go last.
 function byDistance(a: Store, b: Store): number {
   return (a.distanceMi ?? Infinity) - (b.distanceMi ?? Infinity);
 }
 
 /** Nearby stores, closest first. A query keeps only names that contain it. */
-export async function getNearbyStores(query = ''): Promise<Store[]> {
-  await new Promise((resolve) => setTimeout(resolve, MOCK_DELAY));
+// export async function getNearbyStores(query = ''): Promise<Store[]> {
+//   await new Promise((resolve) => setTimeout(resolve, MOCK_DELAY));
 
-  // Ignore case and apostrophes, so "trader joes" finds "Trader Joe's".
-  const simplify = (text: string) =>
-    text.toLowerCase().replace(/['’]/g, '').trim();
-  const q = simplify(query);
+//   // Ignore case and apostrophes, so "trader joes" finds "Trader Joe's".
+//   const simplify = (text: string) =>
+//     text.toLowerCase().replace(/['’]/g, '').trim();
+//   const q = simplify(query);
 
-  return MOCK_STORES.filter((store) => simplify(store.name).includes(q)).sort(
-    byDistance
+//   return MOCK_STORES.filter((store) => simplify(store.name).includes(q)).sort(
+//     byDistance
+//   );
+// }
+
+export async function getNearbyStores(
+  query = ''
+): Promise<Store[]> {
+  // use mock stores when mock data is enabled
+  if (USE_MOCK_DATA) {
+    await new Promise((resolve) =>
+      setTimeout(resolve, MOCK_DELAY)
+    );
+    const simplify = (text: string) => 
+      text.toLowerCase().replace(/['']/g,'').trim();
+
+    const q = simplify(query);
+
+    return MOCK_STORES.filter((store) => simplify(store.name).includes(q)).sort(byDistance);
+  }
+
+  // Use backend
+
+  const q = query.trim();
+
+  // search term needed
+  if (!q) return [];
+
+  const token = await getAuthToken();
+
+  if (!token){
+    throw new Error('You must be logged in to search stores.');
+  }
+
+  const results = await apiGet<ApiStore[]>(
+    `/api/v1/stores/search?q=${encodeURIComponent(q)}`,
+    token
   );
+
+  return results.map((store) => ({
+    id: store.id,
+    name: store.storeName,
+    location: store.storeLocation,
+  }));
 }
 
 /** The store the user is most likely standing in: the closest one. */
@@ -77,4 +133,29 @@ export async function getNearbyStores(query = ''): Promise<Store[]> {
 export async function guessStore(): Promise<Store | null> {
   const [closest] = await getNearbyStores();
   return closest ?? null;
+}
+
+
+export type StoreCreate = {
+  storeName: string;
+  storeLocation: string | null;
+  latitude: number | null;
+  longitude: number | null;
+};
+
+export async function createStore(
+  store: StoreCreate
+): Promise<{ id: string }> {
+  const token = await getAuthToken();
+
+  if (!token) {
+    throw new Error('You must be logged in to add a store.');
+  }
+
+  return apiPost<{ id: string }>(
+    '/api/v1/stores',
+    store,
+    token
+  );
+
 }

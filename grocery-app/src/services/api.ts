@@ -1,5 +1,5 @@
 const BASE_URL = process.env.EXPO_PUBLIC_API_URL;
-const TIMEOUT_MS = 10_000; // give up after 10 seconds
+const TIMEOUT_MS = 30_000; // give up after 10 seconds
 
 // An error that remembers the HTTP status code (404, 401, 500...).
 // Status 0 means no response at all: timeout, wrong address, backend not running, or no Wi-Fi.
@@ -62,6 +62,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
 
     return (await response.json()) as T;
   } catch (error) {
+    console.error('[API ERROR]', method, path, error);
     if (error instanceof ApiError) throw error;
     if (error instanceof Error && error.name === 'AbortError') {
       throw new ApiError(`${method} ${path} timed out after ${timeoutMs / 1000}s`, 0);

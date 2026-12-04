@@ -55,6 +55,10 @@ export function toPrice(entry: ApiPriceEntry): Price {
     storeId: normalizeId(entry.store.id),
     // distanceMi: left out until stores have coordinates
     submittedAt: entry.dateRecorded,
+    isOwnSubmission: entry.isOwnSubmission,
+    confirmCount: entry.confirmCount,
+    disputeCount: entry.disputeCount,
+    myVote: entry.myVote,
   };
 }
 

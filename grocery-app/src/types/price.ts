@@ -1,6 +1,12 @@
 export type SizeUnit = 'lb' | 'oz' | 'gal' | 'fl oz' | 'ct' | 'each';
 
-export type Category = 'Dairy' | 'Meat' | 'Produce' | 'Pantry' | 'Frozen';
+export type Category =
+  | 'Dairy'
+  | 'Meat'
+  | 'Produce'
+  | 'Pantry'
+  | 'Frozen Foods'
+  | 'Bread & Bakery';
 
 export interface Price {
   id: string;
@@ -13,9 +19,13 @@ export interface Price {
   submittedAt: string; // date the price was recorded
   // Voting and reputation: not sent by the backend yet
   submittedBy?: string;
+  submitterId?: string; // Firebase UID, to tell "your own price" apart
+  isOwnSubmission?: boolean;
   submitterReputation?: number;
   confirmCount?: number;
   disputeCount?: number;
+  lastConfirmedAt?: string; // date of the latest "still accurate" vote
+  myVote?: 'up' | 'down' | null; // the signed-in user's vote, if any
 }
 
 export interface Item {
@@ -33,6 +43,7 @@ export interface Item {
 export interface Store {
   id: string;
   name: string;
+  location?: string | null;
   distanceMi?: number; // missing until we know where the user is
   closesAt?: string; // "10 PM"; the backend doesn't send hours yet
 }

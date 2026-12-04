@@ -28,7 +28,8 @@ const CATEGORIES: { name: Category; image?: ImageSourcePropType }[] = [
     name: 'Produce' /* image: require('../../assets/categories/produce.png') */,
   },
   { name: 'Pantry' /* image: require('../../assets/categories/pantry.png') */ },
-  { name: 'Frozen' /* image: require('../../assets/categories/frozen.png') */ },
+  { name: 'Frozen Foods' /* image: require('../../assets/categories/frozen.png') */ },
+  { name: 'Bread & Bakery' /* image: require('../../assets/categories/bakery.png') */ },
 ];
 
 export function HomeScreen() {
@@ -84,8 +85,7 @@ export function HomeScreen() {
             key={name}
             name={name}
             image={image}
-            // TODO: open a category results screen once it's designed.
-            onPress={() => navigation.navigate('Tabs', { screen: 'Search' })}
+            onPress={() => navigation.navigate('Category', { category: name })}
           />
         ))}
       </View>

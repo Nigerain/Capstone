@@ -454,6 +454,43 @@ def get_price_confidence_data(price_record_id: str, id_token: str):
     result = response.json()
     
     if result.get("errors"):
+        print("Data Connect confidence errors:", result["errors"])
         raise ValueError("Data Connect price confidence query failed")
     
     return result.get("data", {}).get("priceRecords", [])
+
+def create_store(
+    store_name: str,
+    store_location: Optional[str],
+    latitude: Optional[float],
+    longitude: Optional[float],
+    id_token: str
+):
+    response = requests.post(
+        DATA_CONNECT_URL.replace(":executeQuery", ":executeMutation"),
+        headers={
+            "X-FireBase-Auth-Token": id_token,
+            "Content-Type": "application/json",
+        },
+        json={
+            "operationName": "CreateStore",
+            "variables": {
+                "storeName": store_name,
+                "storeLocation": store_location,
+                "latitude": latitude,
+                "longitude": longitude,
+            },
+        },
+        timeout=15,
+    )
+    
+    response.raise_for_status()
+    result = response.json()
+    
+    if result.get("errors"):
+        error = result["errors"][0]
+        raise DataConnectError(
+            message=error.get("message", "Store creation failed"),
+            code=error.get("extensions", {}).get("code", "UNKNOWN"),
+        )
+    return result.get("data", {}).get("store_insert", {})
