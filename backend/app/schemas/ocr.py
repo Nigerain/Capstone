@@ -8,7 +8,7 @@ class OCRScanResponse(BaseModel):
     itemName: Optional[str] = None
     brand: Optional[str] = None
     unitSize: Optional[str] = None
-    unitAmount: Optional[Float] = None
+    unitAmount: Optional[float] = None
     unit: Optional[str] = None
     price: Optional[str] = None
     priceConfidence: float
