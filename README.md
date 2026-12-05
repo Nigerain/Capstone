@@ -57,7 +57,7 @@ src/
 The FastAPI backend in `backend/` runs on Google Cloud Run as `grocerypricepal-api` in the `ocr-decision-508919` project:
 `https://grocerypricepal-api-14647235024.us-east4.run.app` (`/health` returns `{"status": "ok"}`, `/docs` lists the endpoints).
 
-Set `EXPO_PUBLIC_API_URL` in `frontend/.env` to that URL to use it from the app. Endpoints that need sign-in take the Firebase ID token as `Authorization: Bearer <token>`.
+Set `EXPO_PUBLIC_API_URL` in `grocery-app/.env` to that URL to use it from the app. Endpoints that need sign-in take the Firebase ID token as `Authorization: Bearer <token>`.
 
 To deploy a change, install the [Google Cloud CLI](https://cloud.google.com/sdk/docs/install), sign in with `gcloud auth login` using an account that has access to the project, then from `backend/`:
 ```
