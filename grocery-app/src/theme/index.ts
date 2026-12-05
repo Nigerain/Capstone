@@ -52,6 +52,10 @@ export const colors = {
   // Activity tab
   incorrectText: '#B3412F', // "3 voters marked this as incorrect"
   incorrectBg: '#F6DCD6', // icon circle on that row
+  // Store Picker map (Figma "Store Picker – Map")
+  mapBorder: '#D9D9D9',
+  pinStroke: '#D9D5CE', // outline of a white store pin
+  pinSelectedStroke: '#5E8240', // outline of the green selected pin
 } as const;
 
 export const fonts = {

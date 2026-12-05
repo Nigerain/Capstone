@@ -26,40 +26,60 @@ type ApiStore = {
 const MOCK_DELAY = 400;
 
 // Same stores and distances as the mock prices in mockPriceService.ts.
+// Coordinates are around Hunter College, so the map has pins in mock mode.
 const MOCK_STORES: Store[] = [
   {
     id: 'store-key-food',
+    latitude: 40.77294,
+    longitude: -73.95968,
     name: 'Key Food',
     distanceMi: 0.4,
     closesAt: '10 PM',
   },
   {
     id: 'store-shoprite',
+    latitude: 40.75352,
+    longitude: -73.9718,
     name: 'ShopRite',
     distanceMi: 1.1,
     closesAt: '11 PM',
   },
   {
     id: 'store-food-bazaar',
+    latitude: 40.75908,
+    longitude: -73.94306,
     name: 'Food Bazaar',
     distanceMi: 1.3,
     closesAt: '10 PM',
   },
   {
     id: 'store-whole-foods',
+    latitude: 40.78299,
+    longitude: -73.99774,
     name: 'Whole Foods',
     distanceMi: 2.0,
     closesAt: '10 PM',
   },
   {
     id: 'store-trader-joes',
+    latitude: 40.7566,
+    longitude: -74.00776,
     name: "Trader Joe's",
     distanceMi: 2.4,
     closesAt: '9 PM',
   },
-  { id: 'store-c-town', name: 'C-Town', distanceMi: 2.9, closesAt: '9 PM' },
+  {
+    id: 'store-c-town',
+    latitude: 40.80799,
+    longitude: -73.94562,
+    name: 'C-Town',
+    distanceMi: 2.9,
+    closesAt: '9 PM',
+  },
   {
     id: 'store-fairway',
+    latitude: 40.71947,
+    longitude: -73.94104,
     name: 'Fairway Market',
     distanceMi: 3.6,
     closesAt: '10 PM',
