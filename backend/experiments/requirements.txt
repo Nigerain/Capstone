@@ -1,0 +1,7 @@
+# OCR experiments (experiments/ocr) and the older Tesseract scanner in
+# app/service/ocr_scanner.py. The server itself does not need these.
+# Tesseract also needs its binary: brew install tesseract
+-r ../requirements.txt
+numpy==2.0.2
+opencv-python==5.0.0.93
+pytesseract==0.3.13

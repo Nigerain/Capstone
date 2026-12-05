@@ -1,0 +1,5 @@
+# Only what the image needs. Keeps .env, the Firebase key and .venv out of it.
+*
+!requirements.txt
+!app
+**/__pycache__

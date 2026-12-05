@@ -1,0 +1,8 @@
+# Only these files are uploaded by gcloud run deploy. Keeps .env, the
+# Firebase key and .venv on your machine.
+/*
+!/Dockerfile
+!/.dockerignore
+!/requirements.txt
+!/app/
+__pycache__/
