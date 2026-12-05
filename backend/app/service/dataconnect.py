@@ -87,7 +87,12 @@ def get_nearby_stores(
 
 
 # Search Items in database
-def search_items(pattern: str, id_token: str):
+def search_items(pattern: str, id_token: Optional[str] = None):
+    if not id_token:
+        from app.service.public_catalog import execute_public_catalog_query
+        data = execute_public_catalog_query('SearchItems', {'pattern': f'%{pattern}%'}, DATA_CONNECT_URL)
+        return data.get('items', [])
+
     response = requests.post(
         DATA_CONNECT_URL,
         headers={
@@ -111,7 +116,12 @@ def search_items(pattern: str, id_token: str):
 
 
 # Get groceries in a selected category (only public)
-def get_category_items(category_name: str, id_token: str):
+def get_category_items(category_name: str, id_token: Optional[str] = None):
+    if not id_token:
+        from app.service.public_catalog import execute_public_catalog_query
+        data = execute_public_catalog_query('GetCategoryItems', {'categoryName': category_name}, DATA_CONNECT_URL)
+        return data.get('items', [])
+
 
     response = requests.post(
         DATA_CONNECT_URL,
@@ -138,7 +148,12 @@ def get_category_items(category_name: str, id_token: str):
 
 
 # Get historical item prices
-def get_item_prices(item_id: str, id_token: str):
+def get_item_prices(item_id: str, id_token: Optional[str] = None):
+    if not id_token:
+        from app.service.public_catalog import execute_public_catalog_query
+        data = execute_public_catalog_query('GetItemPrices', {'itemId': item_id}, DATA_CONNECT_URL)
+        return data.get('priceRecords', [])
+
     response = requests.post(
         DATA_CONNECT_URL,
         headers={

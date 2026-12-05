@@ -3,7 +3,7 @@ from fastapi import APIRouter, Query, Depends, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials
 
 from app.service.dataconnect import assign_item_category as db_assign_item_category
-from app.api.auth import get_current_user, security
+from app.api.auth import get_current_user, security, get_optional_id_token
 from app.schemas.item import ItemSearchResponse
 from app.schemas.price import ItemPricesResponse
 from app.service.dataconnect import search_items as db_search_items
@@ -26,13 +26,12 @@ router = APIRouter(prefix="/items", tags=["Items"])
 @router.get("", response_model=ItemSearchResponse)
 def get_category_items(
     category: str = Query(..., min_length=1),
-    current_user: dict = Depends(get_current_user),
-    credentials: HTTPAuthorizationCredentials = Depends(security),
+    id_token: str | None = Depends(get_optional_id_token),
 ):
     try:
         items = db_get_category_items(
             category_name=category,
-            id_token=credentials.credentials,
+            id_token=id_token,
         )
 
         return {"results": items}
@@ -48,14 +47,13 @@ def get_category_items(
 @router.get("/search", response_model=ItemSearchResponse)
 def search_items(
     q: str = Query(..., min_length=1),
-    current_user: dict = Depends(get_current_user),
-    credentials: HTTPAuthorizationCredentials = Depends(security),
+    id_token: str | None = Depends(get_optional_id_token),
 ):
     """
     Search for grocery items using Firebase Data Connect.
     """
     try:
-        items = db_search_items(pattern=q, id_token=credentials.credentials)
+        items = db_search_items(pattern=q, id_token=id_token)
 
         return {"results": items}
 
@@ -90,8 +88,7 @@ def search_items(
 @router.get("/{item_id}/prices", response_model=ItemPricesResponse)
 def get_item_prices(
     item_id: str,
-    current_user: dict = Depends(get_current_user),
-    credentials: HTTPAuthorizationCredentials = Depends(security),
+    id_token: str | None = Depends(get_optional_id_token),
 ):
     """
     Get real price history for an item from Firebase Data Connect.
@@ -99,7 +96,7 @@ def get_item_prices(
     """
 
     try:
-        prices = db_get_item_prices(item_id=item_id, id_token=credentials.credentials)
+        prices = db_get_item_prices(item_id=item_id, id_token=id_token)
 
         return {"item_id": item_id, "prices": prices}
 

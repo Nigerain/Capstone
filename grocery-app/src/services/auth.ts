@@ -11,7 +11,6 @@ import {
 
 import { apiPost, apiGet, ApiError } from './api';
 import { getFirebaseAuth } from './firebase';
-import { first } from 'firebase/firestore/pipelines';
 
 // Same switch as priceService. Read here directly, because priceService imports this file.
 const USE_MOCK_DATA = process.env.EXPO_PUBLIC_USE_MOCK_DATA !== 'false';
@@ -19,15 +18,11 @@ const USE_MOCK_DATA = process.env.EXPO_PUBLIC_USE_MOCK_DATA !== 'false';
 // The Firebase ID token for the signed-in user, sent to the backend as
 // "Authorization: Bearer <token>". getIdToken() refreshes it on its own
 // when it's about to expire (tokens last about an hour).
-export async function getAuthToken(): Promise<string | null> {
-  if (!USE_MOCK_DATA) {
-    const user = getFirebaseAuth().currentUser;
-    if (user) return user.getIdToken();
-  }
-  // TEMPORARY fallback for testing real scanning while search/sign-in stay
-  // mocked (EXPO_PUBLIC_USE_MOCK_DATA=true, EXPO_PUBLIC_USE_MOCK_OCR=false).
-  // Remove once everyone signs in for real.
-  return process.env.EXPO_PUBLIC_DEV_ID_TOKEN || null;
+export async function getAuthToken(forceRefresh = false): Promise<string | null> {
+  if (USE_MOCK_DATA) return null;
+  const auth = getFirebaseAuth();
+  await auth.authStateReady();
+  return auth.currentUser ? auth.currentUser.getIdToken(forceRefresh) : null;
 }
 
 export type AuthUser = {
@@ -60,6 +55,16 @@ export class AuthError extends Error {
 // Codes: https://firebase.google.com/docs/reference/js/auth#autherrorcodes
 function toAuthError(error: unknown): AuthError {
   console.warn('Auth error:', error);
+  if (error instanceof AuthError) return error;
+  if (error instanceof ApiError) {
+    if (error.status === 401 || error.status === 403) {
+      return new AuthError('The server could not verify your sign-in. Please try again.');
+    }
+    if (error.status === 0) {
+      return new AuthError('Signed in to Firebase, but could not reach the app server. Check that the backend is running.');
+    }
+    return new AuthError('Your account signed in, but the server could not load your profile. Please try again.');
+  }
   if (!(error instanceof FirebaseError)) {
     return new AuthError('Something went wrong. Please try again.');
   }
@@ -197,7 +202,7 @@ function nameFromEmail(email: string) {
 }
 
 async function ensureUserProfile(user: User): Promise<void>{
-  const token = await user.getIdToken();
+  const token = await user.getIdToken(true);
 
   try {
     // check if user already has a database profile

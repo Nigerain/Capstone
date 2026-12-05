@@ -1,3 +1,4 @@
+import { useAuthStore } from '../store/useAuthStore';
 import type { Store } from '../types/price';
 import { apiPost, apiGet } from './api';
 import { getAuthToken } from './auth';
@@ -253,16 +254,21 @@ export type StoreCreate = {
 export async function createStore(
   store: StoreCreate
 ): Promise<{ id: string }> {
+  if (!useAuthStore.getState().user) {
+    throw new Error('Log in to add a store.');
+  }
   const token = await getAuthToken();
 
   if (!token) {
     throw new Error('You must be logged in to add a store.');
   }
 
-  return apiPost<{ id: string }>(
+  const result = await apiPost<{ id: string }>(
     '/api/v1/stores',
     store,
     token
   );
+  if (!result.id) throw new Error('The server did not return the saved store. Please try again.');
+  return result;
 
 }

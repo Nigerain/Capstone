@@ -1,4 +1,5 @@
 import type { AuthUser } from './auth';
+import { useAuthStore } from '../store/useAuthStore';
 import { ApiError, apiRequest } from './api';
 import { getAuthToken } from './auth';
 import type { Price } from '../types/price';
@@ -17,6 +18,7 @@ export type Vote = 'up' | 'down';
 
 /** Saves the user's vote on a price. Throws ApiError on any failure. */
 export async function submitVote(priceId: string, vote: Vote): Promise<void> {
+  requireSignedIn();
   if (USE_MOCK_VOTES) return mockRequest();
   const token = await requireToken();
   await apiRequest(`/api/v1/prices/${encodeURIComponent(priceId)}/votes`, {
@@ -28,6 +30,7 @@ export async function submitVote(priceId: string, vote: Vote): Promise<void> {
 
 /** Takes the user's vote back ("Undo my vote"). */
 export async function removeVote(priceId: string): Promise<void> {
+  requireSignedIn();
   if (USE_MOCK_VOTES) return mockRequest();
   const token = await requireToken();
   await apiRequest(`/api/v1/prices/${encodeURIComponent(priceId)}/votes`, {
@@ -42,6 +45,7 @@ export async function removeVote(priceId: string): Promise<void> {
  * Mock data has no user ids, so in mock mode Ada's prices count as yours.
  */
 export function isOwnPrice(price: Price, user: AuthUser | null): boolean {
+  if (!user) return false;
   if (USE_MOCK_VOTES) return price.submittedBy === 'Ada';
   if (price.isOwnSubmission !== undefined){
     return price.isOwnSubmission;
@@ -64,6 +68,12 @@ export function voteErrorMessage(error: unknown): string {
     }
   }
   return 'Something went wrong, so your vote wasn’t saved. Try again.';
+}
+
+function requireSignedIn(): void {
+  if (!useAuthStore.getState().user) {
+    throw new ApiError('Log in to vote on prices.', 401);
+  }
 }
 
 async function requireToken(): Promise<string> {

@@ -39,17 +39,26 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   const isForm = body instanceof FormData;
 
   try {
-    const response = await fetch(`${BASE_URL}${path}`, {
+    const send = (requestToken: string | null | undefined) => fetch(`${BASE_URL}${path}`, {
       method,
       headers: {
         Accept: 'application/json',
         ...(isForm ? {} : { 'Content-Type': 'application/json' }),
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(requestToken ? { Authorization: `Bearer ${requestToken}` } : {}),
         ...headers, // custom headers last, so they can override the defaults
       },
       body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
       signal: controller.signal,
     });
+
+    let response = await send(token);
+    // Retry once only after an explicit authentication rejection, using a fresh
+    // Firebase token. Never retry network failures or other mutation errors.
+    if (response.status === 401 && token) {
+      const { getAuthToken } = await import('./auth');
+      const freshToken = await getAuthToken(true);
+      if (freshToken) response = await send(freshToken);
+    }
 
     if (!response.ok) {
       // FastAPI explains errors in the body, e.g. {"detail": "Not authenticated"}

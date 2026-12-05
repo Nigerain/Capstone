@@ -20,14 +20,15 @@ export type PendingVote = Vote | 'undo' | null;
 export function useVoteOnPrice(price: Price) {
   const queryClient = useQueryClient();
   const user = useAuthStore((s) => s.user);
-  const override = useVoteStore((s) => s.votes[price.id]);
+  const voteKey = `${user?.uid ?? 'guest'}:${price.id}`;
+  const override = useVoteStore((s) => s.votes[voteKey]);
   const setVote = useVoteStore((s) => s.setVote);
 
   const [pending, setPending] = useState<PendingVote>(null);
   const [error, setError] = useState<string | null>(null);
 
   // This session's vote wins over what the data says, until the item reloads.
-  const original = price.myVote ?? null;
+  const original = user ? price.myVote ?? null : null;
   const myVote = override !== undefined ? override : original;
 
   // Counts as the backend sent them, adjusted for a vote it hasn't seen yet.
@@ -49,7 +50,7 @@ export function useVoteOnPrice(price: Price) {
     try {
       if (next === 'undo') await removeVote(price.id);
       else if (next) await submitVote(price.id, next);
-      setVote(price.id, next === 'undo' ? null : next);
+      setVote(voteKey, next === 'undo' ? null : next);
       // Counts on the product page and in search are now out of date.
       queryClient.invalidateQueries({ queryKey: ['items'] });
       return null;
