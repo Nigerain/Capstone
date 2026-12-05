@@ -1,4 +1,4 @@
-import { getStorePrices } from '../utils/price';
+import { getStorePrices, getOtherStoreReports } from '../utils/price';
 import { Feather } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
 import {
@@ -63,6 +63,8 @@ export function ComparePricesSheet({ visible, item, onClose, onAddPrice }: Props
 
   // The price being voted on; stays set while sliding back, then clears.
   const [selected, setSelected] = useState<Price | null>(null);
+  const [expandedStores, setExpandedStores] = useState<Record<string, boolean>>({});
+  const selectedReport = selected ? item.prices.find((price) => price.id === selected.id) ?? selected : null;
   // 0 = list showing, 1 = vote sheet showing.
   const [progress] = useState(() => new Animated.Value(0));
   // How far the sheet is dragged down, in points.
@@ -123,6 +125,7 @@ export function ComparePricesSheet({ visible, item, onClose, onAddPrice }: Props
       progress.setValue(0);
       dragY.setValue(0);
       setSelected(null);
+      setExpandedStores({});
       setSwipedAway(false);
     }
   }
@@ -193,7 +196,7 @@ export function ComparePricesSheet({ visible, item, onClose, onAddPrice }: Props
               {sorted.length > 0 && (
                 <Text style={[typography.small, styles.sortNote]}>
                   {sorted.length > 1
-                    ? 'Sorted by lowest price · Tap a price to confirm it'
+                    ? 'Sorted by lowest price \u00b7 Tap a price to confirm it'
                     : 'Tap the price to confirm it'}
                 </Text>
               )}
@@ -210,9 +213,12 @@ export function ComparePricesSheet({ visible, item, onClose, onAddPrice }: Props
               {sorted.map((price) => {
                 // With one store there's nothing to beat, so no BEST badge.
                 const isBest = !isSingleStore && price.price === lowest;
+                const storeKey = price.storeId ?? price.store;
+                const otherReports = getOtherStoreReports(item, price);
+                const expanded = !!expandedStores[storeKey];
                 return (
+                  <View key={storeKey}>
                   <Pressable
-                    key={price.id}
                     onPress={() => openVote(price)}
                     accessibilityRole="button"
                     accessibilityLabel={`${price.store}, ${formatPrice(price.price)}`}
@@ -241,6 +247,42 @@ export function ComparePricesSheet({ visible, item, onClose, onAddPrice }: Props
                       <VoteControl price={price} size="compact" />
                     </View>
                   </Pressable>
+                  {otherReports.length > 0 && (
+                    <View style={styles.otherReports}>
+                      <Pressable
+                        onPress={() => setExpandedStores((current) => ({ ...current, [storeKey]: !current[storeKey] }))}
+                        accessibilityRole="button"
+                        accessibilityState={{ expanded }}
+                        style={styles.reportsToggle}
+                      >
+                        <Text style={styles.reportsLink}>
+                          {expanded ? 'Hide other reports' : `View ${otherReports.length} other reported ${otherReports.length === 1 ? 'price' : 'prices'}`}
+                        </Text>
+                        <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={colors.text} />
+                      </Pressable>
+                      {expanded && (
+                        <>
+                          <Text style={typography.small}>Confirm or dispute these reports. The most trusted report becomes the displayed price for this store.</Text>
+                          {otherReports.map((report) => (
+                            <Pressable
+                              key={report.id}
+                              onPress={() => openVote(report)}
+                              accessibilityRole="button"
+                              accessibilityLabel={`${report.store}, other reported price ${formatPrice(report.price)}`}
+                              style={({ pressed }) => [styles.reportRow, pressed && styles.rowPressed]}
+                            >
+                              <View style={styles.storeInfo}>
+                                <Text style={typography.cardTitle}>{formatPrice(report.price)}</Text>
+                                <RowMeta price={report} />
+                              </View>
+                              <VoteControl price={report} size="compact" />
+                            </Pressable>
+                          ))}
+                        </>
+                      )}
+                    </View>
+                  )}
+                  </View>
                 );
               })}
             </ScrollView>
@@ -263,7 +305,7 @@ export function ComparePricesSheet({ visible, item, onClose, onAddPrice }: Props
             )}
           </Animated.View>
 
-          {selected && (
+          {selectedReport && (
             <Animated.View
               style={[styles.page, styles.votePage, { transform: [{ translateX: voteX }] }]}
             >
@@ -290,7 +332,7 @@ export function ComparePricesSheet({ visible, item, onClose, onAddPrice }: Props
               >
                 <VoteSheetContent
                   item={item}
-                  price={selected}
+                  price={selectedReport}
                   onBack={backToList}
                   onAddPrice={onAddPrice}
                 />
@@ -386,6 +428,10 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.card,
   },
+  otherReports: { paddingHorizontal: 20, paddingBottom: 10, gap: 8 },
+  reportsToggle: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 8 },
+  reportsLink: { fontFamily: fonts.medium, fontSize: 13, color: colors.text },
+  reportRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: 10, paddingLeft: 12, borderLeftWidth: 2, borderLeftColor: colors.card },
   storeIcon: {
     width: 38,
     height: 34,

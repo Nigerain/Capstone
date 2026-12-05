@@ -11,6 +11,7 @@ import { priceDropsQuery } from './src/hooks/usePriceDrops';
 import { RootNavigator } from './src/navigation/RootNavigator';
 import { shouldRetry } from './src/services/api';
 import { watchAuthUser } from './src/services/auth';
+import { useVoteStore } from './src/store/useVoteStore';
 import { useAuthStore } from './src/store/useAuthStore';
 import { colors } from './src/theme';
 import { fontAssets } from './src/theme/fonts';
@@ -44,10 +45,19 @@ const navTheme: Theme = {
 export default function App() {
   // Keep useAuthStore in sync with Firebase: restores a saved session when the
   // app opens, and clears the user on log out or when the session ends.
-  useEffect(
-    () => watchAuthUser((user) => useAuthStore.getState().setUser(user)),
-    []
-  );
+  useEffect(() => {
+    const unsubscribeStore = useAuthStore.subscribe((state, previous) => {
+      if (state.user?.uid !== previous.user?.uid) {
+        queryClient.clear();
+        useVoteStore.getState().clearVotes();
+      }
+    });
+    const unsubscribeAuth = watchAuthUser((user) => useAuthStore.getState().setUser(user));
+    return () => {
+      unsubscribeAuth();
+      unsubscribeStore();
+    };
+  }, []);
 
   const [fontsLoaded, fontError] = useFonts(fontAssets);
   const authReady = useAuthStore((s) => s.authReady);

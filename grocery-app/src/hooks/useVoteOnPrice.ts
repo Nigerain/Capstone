@@ -72,6 +72,7 @@ export function useVoteOnPrice(price: Price) {
     myVote,
     confirmed,
     disputed,
+    score: confirmed - disputed,
     pending,
     error,
     isOwn: isOwnPrice(price, user),

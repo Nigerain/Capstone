@@ -18,14 +18,15 @@ import { isNetworkError } from '../services/api';
 import { useSearchStore, useSearchStoreHydrated } from '../store/useSearchStore';
 import { colors, spacing, typography } from '../theme';
 import { formatBrandSize, formatItemUnitPrice, formatStoreLine } from '../utils/format';
-import { distanceForSorting, getBestPrice, getNearestPrice, getUnitPrice } from '../utils/price';
+import { distanceForSorting, getBestPrice, getNearestPrice, getHighestConfidencePrice } from '../utils/price';
 
 const MAX_SUGGESTIONS = 5;
 
-type SortOption = 'unitPrice' | 'distance';
+type SortOption = 'price' | 'distance' | 'confidence';
 
 const SORT_OPTIONS: { value: SortOption; label: string }[] = [
-  { value: 'unitPrice', label: 'Lowest unit price' },
+  { value: 'confidence', label: 'Confidence' },
+  { value: 'price', label: 'Lowest price' },
   { value: 'distance', label: 'Nearest' },
 ];
 
@@ -36,7 +37,7 @@ export default function SearchScreen() {
 
   const [query, setQuery] = useState(''); // what's in the box right now
   const [submittedQuery, setSubmittedQuery] = useState(''); // the last thing actually searched
-  const [sortBy, setSortBy] = useState<SortOption>('unitPrice');
+  const [sortBy, setSortBy] = useState<SortOption>('confidence');
   const debouncedQuery = useDebouncedValue(query, 300);
 
   const suggestionsSearch = useSearchItems(debouncedQuery);
@@ -75,25 +76,28 @@ export default function SearchScreen() {
   const hasDistances = (resultsSearch.data ?? []).some((item) =>
     item.prices.some((p) => p.distanceMi != null),
   );
-  const activeSort: SortOption = hasDistances ? sortBy : 'unitPrice';
+  const activeSort: SortOption = sortBy === 'distance' && !hasDistances ? 'price' : sortBy;
 
-  // The sort decides which store each card shows (cheapest or closest), then the order.
+  // Choose the matching store report for the selected sort, then order the cards.
   const results = (isSubmitted && !isLoadingResults ? (resultsSearch.data ?? []) : [])
     .map((item) => {
-      const shown = activeSort === 'distance' ? getNearestPrice(item) : getBestPrice(item);
+      const shown = activeSort === 'distance' ? getNearestPrice(item)
+        : activeSort === 'confidence' ? getHighestConfidencePrice(item) : getBestPrice(item);
       if (!shown) return null;
-      const unitPrice = getUnitPrice(item, shown);
-      // Compare by price per unit when the size is known, otherwise by sticker price.
-      return { item, shown, compareValue: unitPrice ?? shown.price };
+      return { item, shown, compareValue: shown.price };
     })
     .filter((r): r is NonNullable<typeof r> => r !== null)
-    .sort((a, b) =>
-      activeSort === 'distance'
-        ? distanceForSorting(a.shown) - distanceForSorting(b.shown) || a.compareValue - b.compareValue
-        : a.compareValue - b.compareValue,
-    );
+    .sort((a, b) => {
+      if (activeSort === 'confidence') {
+        return (b.shown.confidence ?? 0) - (a.shown.confidence ?? 0) || a.compareValue - b.compareValue;
+      }
+      if (activeSort === 'distance') {
+        return distanceForSorting(a.shown) - distanceForSorting(b.shown) || a.compareValue - b.compareValue;
+      }
+      return a.compareValue - b.compareValue;
+    });
 
-  // BEST goes to the lowest price per unit among the cards shown.
+  // BEST marks the lowest displayed price in price and distance views.
   const lowestValue = Math.min(...results.map((r) => r.compareValue));
 
   const renderContent = () => {
@@ -195,7 +199,7 @@ export default function SearchScreen() {
             price={shown.price}
             unitPrice={formatItemUnitPrice(item, shown) ?? undefined}
             store={formatStoreLine(shown)}
-            isBest={compareValue === lowestValue}
+            isBest={activeSort !== 'confidence' && compareValue === lowestValue}
             category={item.category}
             imageUri={item.imageUri}
             onPress={() => navigation.navigate('ProductDetail', { itemId: item.id })}

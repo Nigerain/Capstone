@@ -21,10 +21,10 @@ type Props = {
 
 // The thumbs pill from the Figma "VoteControl" component: 👍 count 👎.
 // Thumbs up = "still accurate", thumbs down = "the price changed". Tapping the
-// thumb you already picked takes the vote back. The count is how many shoppers
-// confirmed the price.
+// thumb you already picked takes the vote back. The number is confirmations
+// minus disputes; a new downvote lowers it by one.
 export function VoteControl({ price, size = 'regular' }: Props) {
-  const { myVote, confirmed, pending, isOwn, toggle } = useVoteOnPrice(price);
+  const { myVote, score, pending, isOwn, toggle } = useVoteOnPrice(price);
   const compact = size === 'compact';
 
   // The backend refuses votes on your own price, so show a label instead.
@@ -91,9 +91,9 @@ export function VoteControl({ price, size = 'regular' }: Props) {
           compact && styles.countCompact,
           upActive && styles.countUp,
         ]}
-        accessibilityLabel={`${confirmed} confirmed`}
+        accessibilityLabel={`Net votes ${score}`}
       >
-        {confirmed}
+        {score}
       </Text>
 
       <Pressable

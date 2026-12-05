@@ -20,6 +20,20 @@ export function getStorePrices(item: Item): Price[] {
   return [...stores.values()];
 }
 
+export function getHighestConfidencePrice(item: Item): Price | undefined {
+  return getStorePrices(item).sort((a, b) =>
+    (b.confidence ?? 0) - (a.confidence ?? 0)
+      || a.price - b.price || a.id.localeCompare(b.id),
+  )[0];
+}
+
+export function getOtherStoreReports(item: Item, selected: Price): Price[] {
+  const key = selected.storeId ?? selected.store;
+  return item.prices
+    .filter((price) => price.id !== selected.id && (price.storeId ?? price.store) === key)
+    .sort((a, b) => b.submittedAt.localeCompare(a.submittedAt) || a.price - b.price || a.id.localeCompare(b.id));
+}
+
 // The cheapest store for this item, or undefined if nobody has submitted a price yet.
 export function getBestPrice(item: Item): Price | undefined {
   return getStorePrices(item).reduce<Price | undefined>(

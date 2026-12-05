@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 
+import { useAuthStore } from '../store/useAuthStore';
 import { groupIntoShelves } from '../constants/categories';
 import { getCategoryItems } from '../services/priceService';
 import type { Category } from '../types/price';
@@ -10,8 +11,9 @@ import type { Category } from '../types/price';
  * refreshes the category screens too.
  */
 export function useCategoryShelves(category: Category) {
+  const uid = useAuthStore((s) => s.user?.uid);
   return useQuery({
-    queryKey: ['items', 'category', category],
+    queryKey: ['items', 'category', category, uid],
     queryFn: () => getCategoryItems(category),
     select: (items) => groupIntoShelves(category, items),
     staleTime: 60_000,

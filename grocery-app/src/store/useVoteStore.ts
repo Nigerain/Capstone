@@ -8,10 +8,12 @@ import type { Vote } from '../services/voteService';
 type VoteState = {
   votes: Record<string, Vote | null>;
   setVote: (priceId: string, vote: Vote | null) => void;
+  clearVotes: () => void;
 };
 
 export const useVoteStore = create<VoteState>()((set) => ({
   votes: {},
+  clearVotes: () => set({ votes: {} }),
   setVote: (priceId, vote) =>
     set((state) => ({ votes: { ...state.votes, [priceId]: vote } })),
 }));

@@ -13,7 +13,8 @@ export function useSearchItems(query: string) {
     queryFn: () => searchItems(trimmed),
     enabled: trimmed.length > 0,
     // While a new search loads, keep showing the previous results instead of a blank list.
-    placeholderData: keepPreviousData,
+    placeholderData: (previousData, previousQuery) =>
+      previousQuery?.queryKey[3] === uid ? keepPreviousData(previousData) : undefined,
     // Reuse a result for 1 minute before searching again.
     staleTime: 60_000,
     refetchInterval: 60_000,
