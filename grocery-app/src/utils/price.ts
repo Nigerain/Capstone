@@ -6,9 +6,23 @@ export function getUnitPrice(item: Item, price: Price): number | null {
   return item.size ? price.price / item.size : null;
 }
 
+export function getStorePrices(item: Item): Price[] {
+  const stores = new Map<string, Price>();
+  for (const price of item.prices) {
+    if (price.confidence == null || !Number.isFinite(price.confidence)) continue;
+    const key = price.storeId ?? price.store;
+    const current = stores.get(key);
+    if (!current || price.confidence > current.confidence!
+      || (price.confidence === current.confidence && price.price < current.price)) {
+      stores.set(key, price);
+    }
+  }
+  return [...stores.values()];
+}
+
 // The cheapest store for this item, or undefined if nobody has submitted a price yet.
 export function getBestPrice(item: Item): Price | undefined {
-  return item.prices.reduce<Price | undefined>(
+  return getStorePrices(item).reduce<Price | undefined>(
     (best, p) => (!best || p.price < best.price ? p : best),
     undefined,
   );
@@ -21,7 +35,7 @@ export function distanceForSorting(price: Price): number {
 
 // The closest store that has a price for this item.
 export function getNearestPrice(item: Item): Price | undefined {
-  return item.prices.reduce<Price | undefined>(
+  return getStorePrices(item).reduce<Price | undefined>(
     (nearest, p) =>
       !nearest || distanceForSorting(p) < distanceForSorting(nearest) ? p : nearest,
     undefined,

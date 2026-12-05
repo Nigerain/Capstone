@@ -51,3 +51,15 @@ src/
   utils/        Helpers (price formatting)
 ```
      
+
+## Live confidence and reputation
+
+Public price history includes a confidence value calculated on the backend from
+stored votes, submitter and voter reputation, account history, price age, and
+qualifying confirmations. The app uses the highest-confidence record per store,
+then compares store prices. Confidence percentages are not displayed.
+
+Votes, price submissions, OCR, activity, and profile reputation use real services.
+Successful votes and submissions refresh item, activity, and profile queries.
+Visible price and reputation queries refresh once per minute to pick up other
+users' changes and price age. The existing confidence formula is unchanged.

@@ -415,8 +415,13 @@ def get_price_votes(
     price_record_id: str,
     limit: int,
     offset: int,
-    id_token: str,
+    id_token: Optional[str],
 ):
+    if id_token is None:
+        from app.service.model_data import execute_model_query
+        data = execute_model_query('GetPriceVotes', {'priceRecordId': price_record_id, 'limit': limit, 'offset': offset}, DATA_CONNECT_URL)
+        return data.get('votes', [])
+
     response = requests.post(
         DATA_CONNECT_URL,
         headers={
@@ -452,7 +457,12 @@ def get_price_votes(
 # get user statistics for reputation
 
 
-def get_user_stats(user_id: str, id_token: str):
+def get_user_stats(user_id: str, id_token: Optional[str]):
+    if id_token is None:
+        from app.service.model_data import execute_model_query
+        data = execute_model_query('GetUserStats', {'userId': user_id}, DATA_CONNECT_URL)
+        return data
+
     response = requests.post(
         DATA_CONNECT_URL,
         headers={
@@ -487,8 +497,13 @@ def get_submitter_vote_history(
     user_id: str,
     limit: int,
     offset: int,
-    id_token: str,
+    id_token: Optional[str],
 ):
+    if id_token is None:
+        from app.service.model_data import execute_model_query
+        data = execute_model_query('GetSubmitterVoteHistory', {'userId': user_id, 'limit': limit, 'offset': offset}, DATA_CONNECT_URL)
+        return data.get('priceHistory', [])
+
     response = requests.post(
         DATA_CONNECT_URL,
         headers={
@@ -525,8 +540,13 @@ def get_submitter_vote_history(
 
 # Get Users who submitted a price record
 def get_price_submitters(
-    price_record_id: str, id_token: str, limit: int = 100, offset: int = 0
+    price_record_id: str, id_token: Optional[str], limit: int = 100, offset: int = 0
 ):
+    if id_token is None:
+        from app.service.model_data import execute_model_query
+        data = execute_model_query('GetPriceSubmitters', {'priceRecordId': price_record_id, 'limit': limit, 'offset': offset}, DATA_CONNECT_URL)
+        return data.get('submitters', [])
+
     response = requests.post(
         DATA_CONNECT_URL,
         headers={
@@ -557,7 +577,12 @@ def get_price_submitters(
 # Get Price record data for confidence calculation
 
 
-def get_price_confidence_data(price_record_id: str, id_token: str):
+def get_price_confidence_data(price_record_id: str, id_token: Optional[str]):
+    if id_token is None:
+        from app.service.model_data import execute_model_query
+        data = execute_model_query('GetPriceConfidenceData', {'priceRecordId': price_record_id}, DATA_CONNECT_URL)
+        return data.get('priceRecords', [])
+
     response = requests.post(
         DATA_CONNECT_URL,
         headers={

@@ -53,6 +53,8 @@ export function useVoteOnPrice(price: Price) {
       setVote(voteKey, next === 'undo' ? null : next);
       // Counts on the product page and in search are now out of date.
       queryClient.invalidateQueries({ queryKey: ['items'] });
+      queryClient.invalidateQueries({ queryKey: ['myStats'] });
+      queryClient.invalidateQueries({ queryKey: ['myActivity'] });
       return null;
     } catch (e) {
       const message = voteErrorMessage(e);

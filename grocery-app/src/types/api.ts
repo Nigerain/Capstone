@@ -14,7 +14,7 @@ export interface ApiStore {
   export interface ApiItem {
     id: string;
     itemName: string;
-    brand: string;
+    brand: string | null;
     // Two size formats exist right now; the converter reads whichever is present.
     unitSize?: string | null; // Ceren's: "6 oz" (currently comes back null)
     unitAmount?: number | null; // Dixon's: 1
@@ -28,6 +28,7 @@ export interface ApiStore {
   
   // One entry in GET price history
   export interface ApiPriceEntry {
+    confidence: number;
     id: string;
     price: number;
     dateRecorded: string; // e.g. "2026-10-13"

@@ -20,6 +20,7 @@ export function useItem(itemId: string) {
     queryKey: ['items', 'detail', itemId],
     queryFn: () => getItemById(itemId),
     staleTime: 60_000,
+    refetchInterval: 60_000,
     // Show the item instantly if a search already loaded it.
     initialData: () => findInSearchCache(queryClient, itemId),
   });

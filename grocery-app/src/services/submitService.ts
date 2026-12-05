@@ -7,15 +7,6 @@ import type {
 import type { Category } from '../types/price';
 import { ApiError, apiRequest } from './api';
 import { getAuthToken } from './auth';
-import { recordMockSubmission } from './mockPriceService';
-
-// Submitting has its own switch, like scanning, because the real endpoint
-// isn't ready for this request yet (see ApiSubmitPrice in types/api.ts).
-// Mock unless .env explicitly says false, so a missing setting never posts.
-// Changing it needs a restart with a cleared cache: npx expo start -c
-export const USE_MOCK_SUBMIT =
-  process.env.EXPO_PUBLIC_USE_MOCK_SUBMIT !== 'false';
-
 export type { GroceryUnit };
 
 // Unit picker options, in the order shown. `label` is what the user sees,
@@ -111,9 +102,8 @@ export type SubmitPriceInput = {
 /** Posts one price to the backend. Throws ApiError on any failure. */
 export async function submitPrice(
   input: SubmitPriceInput
-): Promise<ApiSubmittedPrice> {
+): Promise<Pick<ApiSubmittedPrice, 'itemId' | 'storeId' | 'price' | 'isPublic'>> {
   const body = toRequestBody(input);
-  if (USE_MOCK_SUBMIT) return mockSubmit(body);
 
   const token = await getAuthToken();
   if (!token) throw new ApiError('Sign in is required to submit a price.', 401);
@@ -210,12 +200,9 @@ export async function submitPrice(
     }
   );
   return {
-    id: '',
     itemId,
     storeId: body.storeId,
-    userId: '',
     price: body.price,
-    dateRecorded: new Date().toISOString().slice(0,10),
     isPublic: body.isPublic,
   };
 }
@@ -261,42 +248,3 @@ export function submitErrorMessage(error: unknown): string {
 /** True when the fix is logging in again, so the form can offer a Log in button. */
 export const isAuthError = (error: unknown) =>
   error instanceof ApiError && (error.status === 401 || error.status === 403);
-
-// ---------------------------------------------------------------------------
-// Mock mode. Every submit succeeds, unless the item name is one of these,
-// so each error message can be tested (like taken@example.com for sign up):
-//   TEST 401 · TEST 422 · TEST 429 · TEST 500 · TEST OFFLINE
-// ---------------------------------------------------------------------------
-
-const MOCK_ERRORS: Record<string, number> = {
-  'test 401': 401,
-  'test 422': 422,
-  'test 429': 429,
-  'test 500': 500,
-  'test offline': 0,
-};
-
-async function mockSubmit(body: ApiSubmitPrice): Promise<ApiSubmittedPrice> {
-  // Long enough to see the spinner on the submit button.
-  await new Promise((resolve) => setTimeout(resolve, 800));
-  if (__DEV__) console.log('[submitPrice] mock submit', body);
-
-  const status = MOCK_ERRORS[body.item.itemName.toLowerCase()];
-  if (status !== undefined)
-    throw new ApiError(`mock: submit failed (${status})`, status);
-
-  // Stand-in for the backend: adds the price to a matching mock item, or
-  // creates a new item in the chosen category, so it shows up on that
-  // category screen and "View item" on Price Posted opens it.
-  const itemId = recordMockSubmission(body, unitLabel(body.item.unit));
-
-  return {
-    id: `mock-price-${Date.now()}`,
-    itemId,
-    storeId: body.storeId,
-    userId: 'mock-user',
-    price: body.price,
-    dateRecorded: new Date().toISOString().slice(0, 10),
-    isPublic: body.isPublic,
-  };
-}

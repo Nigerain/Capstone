@@ -30,7 +30,7 @@ from app.services.confidence import (
 from app.services.voter_reputation import calculate_voter_reputation
 
 
-def get_user_vote_history(user_id: str, id_token: str) -> list[VoteHistory]:
+def get_user_vote_history(user_id: str, id_token: str | None) -> list[VoteHistory]:
     history = []
     limit = 100
     offset = 0
@@ -65,7 +65,7 @@ def get_user_vote_history(user_id: str, id_token: str) -> list[VoteHistory]:
     return history
 
 
-def get_pool_submitter_reputation(price_record_id: str, id_token: str) -> float:
+def get_pool_submitter_reputation(price_record_id: str, id_token: str | None) -> float:
     submitter_histories = {}
     limit = 100
     offset = 0
@@ -101,7 +101,7 @@ def get_pool_submitter_reputation(price_record_id: str, id_token: str) -> float:
     )
 
 
-def get_voter_weight(user_id: str, price_record_id: str, id_token: str) -> float:
+def get_voter_weight(user_id: str, price_record_id: str, id_token: str | None) -> float:
     stats = get_user_stats(user_id, id_token)
 
     user = stats["user"]
@@ -132,7 +132,7 @@ def get_voter_weight(user_id: str, price_record_id: str, id_token: str) -> float
     )
 
 
-def get_voting_consensus(price_record_id: str, id_token: str):
+def get_voting_consensus(price_record_id: str, id_token: str | None):
     votes = []
     weighted_votes = []
     confirmation_votes = []
@@ -184,7 +184,7 @@ def get_voting_consensus(price_record_id: str, id_token: str):
     )
 
 
-def get_price_confidence(price_record_id: str, id_token: str):
+def get_price_confidence(price_record_id: str, id_token: str | None):
     records = get_price_confidence_data(price_record_id, id_token)
 
     if not records:
@@ -230,3 +230,21 @@ def get_price_confidence(price_record_id: str, id_token: str):
         "priceAgeDays": round(price_age_days, 2),
         "qualifyingConfirmations": qualifying_confirmations,
     }
+
+
+def score_item_prices(prices: list[dict]) -> list[dict]:
+    from app.service.model_data import model_read_scope
+    with model_read_scope():
+        return [
+            {**price, 'confidence': get_price_confidence(price['id'], None)['confidence']}
+            for price in prices
+        ]
+
+
+def get_submitter_trust_score(user_id: str, id_token: str) -> float:
+    from app.services.submitter_reputation import calculate_reputation
+    history = get_user_vote_history(user_id, id_token)
+    return calculate_reputation(
+        sum(row.upvotes for row in history),
+        sum(row.downvotes for row in history),
+    )

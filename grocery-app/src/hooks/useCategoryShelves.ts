@@ -15,5 +15,6 @@ export function useCategoryShelves(category: Category) {
     queryFn: () => getCategoryItems(category),
     select: (items) => groupIntoShelves(category, items),
     staleTime: 60_000,
+    refetchInterval: 60_000,
   });
 }

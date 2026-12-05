@@ -15,7 +15,7 @@ import { usePullToRefresh } from '../hooks/usePullToRefresh';
 import type { RootStackParamList } from '../navigation/types';
 import { colors, fonts, radius, spacing, typography } from '../theme';
 import { formatBrandSize, formatItemUnitPrice, formatPrice, formatSize, formatStoreLine } from '../utils/format';
-import { getBestPrice } from '../utils/price';
+import { getBestPrice, getStorePrices } from '../utils/price';
 
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ProductDetail'>;
@@ -27,7 +27,7 @@ export function ProductDetailScreen({ route, navigation }: Props) {
   const { refreshing, onRefresh } = usePullToRefresh(refetch);
 
   const best = item ? getBestPrice(item) : undefined;
-  const storeCount = item?.prices.length ?? 0;
+  const storeCount = item ? getStorePrices(item).length : 0;
   const goToAddPrice = () => navigation.navigate('AddPrice');
 
   const renderBody = () => {
@@ -94,7 +94,7 @@ export function ProductDetailScreen({ route, navigation }: Props) {
         <View>
           <Text style={typography.heading}>{item.name}</Text>
           <Text style={[typography.meta, styles.brandSize]}>
-            {item.brand} · {formatBrandSize(item)}
+            {formatBrandSize(item)}
           </Text>
         </View>
 
@@ -151,7 +151,7 @@ export function ProductDetailScreen({ route, navigation }: Props) {
         <View>  
           <Text style={styles.sectionTitle}>Details</Text>
           {item.category && <DetailRow label="Category" value={item.category} />}
-          <DetailRow label="Brand" value={item.brand} isLast={!sizeLabel} />
+          {item.brand ? <DetailRow label="Brand" value={item.brand} isLast={!sizeLabel} /> : null}
           {sizeLabel && <DetailRow label="Size" value={sizeLabel} isLast />}
         </View>
       </ScrollView>

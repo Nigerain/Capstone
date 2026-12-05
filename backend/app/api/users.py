@@ -12,6 +12,8 @@ from app.service.dataconnect import (
     get_submitter_vote_history as db_get_submitter_vote_history,
 )
 
+from app.service.price_confidence import get_submitter_trust_score
+
 router = APIRouter(prefix="/users", tags=["Users"])
 
 
@@ -70,6 +72,7 @@ def get_user_stats(
             )
 
         return{
+            "trustScore": get_submitter_trust_score(user_id, credentials.credentials),
             "user": result.get("user"),
             "totalSubmissions": result.get("totalSubmissions"),
         }

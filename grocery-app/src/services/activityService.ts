@@ -1,13 +1,6 @@
 import { ApiError, apiGet } from './api';
 import { getAuthToken } from './auth';
 
-// The Activity tab: prices the signed-in user posted and how people voted.
-// Has its own switch, like scanning, submitting and voting
-// Mock unless .env explicitly says false.
-// Changing it needs a restart with a cleared cache: npx expo start -c
-export const USE_MOCK_ACTIVITY =
-  process.env.EXPO_PUBLIC_USE_MOCK_ACTIVITY !== 'false';
-
 // ---------------------------------------------------------------------------
 // Backend shapes
 // ---------------------------------------------------------------------------
@@ -62,26 +55,27 @@ export type MyActivity = {
   prices: MyPrice[]; // newest first
 };
 
-// The endpoint allows up to 100 rows; that covers anyone's history for demo.
+// Load every page so totals include the entire history.
 const HISTORY_LIMIT = 100;
 
 /** Loads the Activity tab for one user. Throws ApiError on any failure. */
 export async function getMyActivity(uid: string): Promise<MyActivity> {
-  if (USE_MOCK_ACTIVITY) return mockActivity();
 
   const token = await getAuthToken();
   if (!token)
     throw new ApiError('Sign in is required to see your activity.', 401);
 
   const id = encodeURIComponent(uid);
-  const [stats, history] = await Promise.all([
-    apiGet<ApiUserStats>(`/api/v1/users/${id}/stats`, token),
-    apiGet<ApiVoteHistory>(
-      `/api/v1/users/${id}/vote-history?limit=${HISTORY_LIMIT}`,
-      token
-    ),
-  ]);
-  return toMyActivity(stats.totalSubmissions, history.priceHistory);
+  const stats = await apiGet<ApiUserStats>(`/api/v1/users/${id}/stats`, token);
+  const rows: ApiVoteHistoryRow[] = [];
+  for (let offset = 0; ; offset += HISTORY_LIMIT) {
+    const history = await apiGet<ApiVoteHistory>(
+      `/api/v1/users/${id}/vote-history?limit=${HISTORY_LIMIT}&offset=${offset}`, token,
+    );
+    rows.push(...history.priceHistory);
+    if (history.priceHistory.length < HISTORY_LIMIT) break;
+  }
+  return toMyActivity(stats.totalSubmissions, rows);
 }
 
 function toMyActivity(
@@ -178,68 +172,4 @@ export function timeAgo(iso: string, now = Date.now()): string {
     month: 'short',
     day: 'numeric',
   });
-}
-
-// ---------------------------------------------------------------------------
-// Mock mode. Same rows as the Figma frame "Activity Tab – v2", in the
-// backend's shape (counts as strings, like Data Connect may send them), so
-// the mapping above runs in mock mode too. itemIds match mockPriceService,
-// so tapping a row opens a real mock product.
-// Set MOCK_EMPTY to true to see the "No prices posted yet" state.
-// ---------------------------------------------------------------------------
-
-const MOCK_EMPTY = false;
-
-function daysAgo(days: number): string {
-  return new Date(Date.now() - days * DAY_MS).toISOString();
-}
-
-async function mockActivity(): Promise<MyActivity> {
-  // Long enough to see the loading skeleton.
-  await new Promise((resolve) => setTimeout(resolve, 600));
-  if (MOCK_EMPTY) return toMyActivity('0', []);
-
-  const rows: ApiVoteHistoryRow[] = [
-    {
-      priceRecordId: 'mock-a1',
-      itemId: '1',
-      itemName: 'Chicken Breast, Boneless',
-      storeName: 'Key Food',
-      price: 5.29,
-      submittedAt: daysAgo(2),
-      upvotes: '12',
-      downvotes: '1',
-    },
-    {
-      priceRecordId: 'mock-a2',
-      itemId: '7',
-      itemName: 'Whole Milk, 1 Gal',
-      storeName: 'Key Food',
-      price: 5.29,
-      submittedAt: daysAgo(3),
-      upvotes: '0',
-      downvotes: '0',
-    },
-    {
-      priceRecordId: 'mock-a3',
-      itemId: '9',
-      itemName: 'Basmati Rice, 5 lb',
-      storeName: 'ShopRite',
-      price: 6.99,
-      submittedAt: daysAgo(4),
-      upvotes: '1',
-      downvotes: '3',
-    },
-    {
-      priceRecordId: 'mock-a4',
-      itemId: '8',
-      itemName: 'Large Eggs, 12 ct',
-      storeName: 'Food Bazaar',
-      price: 3.99,
-      submittedAt: daysAgo(47),
-      upvotes: '8',
-      downvotes: '0',
-    },
-  ];
-  return toMyActivity({ count: '18' }, rows);
 }

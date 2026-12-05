@@ -12,5 +12,6 @@ export function useMyStats() {
     queryFn: getMyStats,
     enabled: !!uid,
     staleTime: 60_000,
+    refetchInterval: 60_000,
   });
 }

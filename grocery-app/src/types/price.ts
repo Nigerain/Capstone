@@ -9,6 +9,7 @@ export type Category =
   | 'Bread & Bakery';
 
 export interface Price {
+  confidence?: number; // Internal model score; not shown in the UI.
   id: string;
   itemName: string;
   price: number; // shelf price for the whole package

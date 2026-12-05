@@ -1,4 +1,5 @@
 import type { Item, Price } from '../types/price';
+import { cleanBrand } from '../services/mappers';
 import { getUnitPrice } from './price';
 
 export function formatPrice(amount: number): string {
@@ -34,13 +35,13 @@ export function formatDistance(miles: number): string {
 
 // 1.5 + "lb" → "1.5 lb"; returns null when the size is unknown
 export function formatSize(size: number | null, unit: string | null): string | null {
-  return size != null && unit ? `${size} ${unit}` : null;
+  return unit ? (size != null ? `${size} ${unit}` : unit) : null;
 }
 
 // "Perdue · 1.5 lb", or just "Perdue" when the size is unknown
 export function formatBrandSize(item: Item): string {
   const size = formatSize(item.size, item.sizeUnit);
-  return size ? `${item.brand} · ${size}` : item.brand;
+  return [cleanBrand(item.brand), size].filter(Boolean).join(' · ');
 }
 
 // "Key Food · 0.4 mi", or just "Key Food" when the distance is unknown

@@ -1,3 +1,4 @@
+import { getStorePrices } from '../utils/price';
 import { Feather } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
 import {
@@ -134,7 +135,7 @@ export function ComparePricesSheet({ visible, item, onClose, onAddPrice }: Props
     outputRange: [1, 0],
     extrapolate: 'clamp',
   });
-  const sorted = [...item.prices].sort((a, b) => a.price - b.price);
+  const sorted = getStorePrices(item).sort((a, b) => a.price - b.price);
   const lowest = sorted[0]?.price ?? 0;
   const isSingleStore = sorted.length === 1;
 

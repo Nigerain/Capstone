@@ -27,6 +27,7 @@ class PriceStore(StoreResponse):
 
 
 class PriceHistoryRecord(BaseModel):
+    confidence: float = Field(ge=0, le=1)
     id: str
     price: float
     dateRecorded: date

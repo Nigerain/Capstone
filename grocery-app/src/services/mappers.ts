@@ -68,6 +68,7 @@ export function toPrice(
 
   return {
     id: normalizeId(entry.id),
+    confidence: entry.confidence,
     itemName: entry.item.itemName,
     price: entry.price,
     unit: parseUnitSize(entry.item).sizeUnit ?? undefined,
@@ -96,9 +97,14 @@ export function toItem(
   return {
     id: normalizeId(apiItem.id),
     name: apiItem.itemName,
-    brand: apiItem.brand,
+    brand: cleanBrand(apiItem.brand),
     size,
     sizeUnit,
     prices: entries.map(entry => toPrice(entry,userLocation)),
   };
+}
+export function cleanBrand(value: string | null | undefined): string {
+  const brand = value?.trim() ?? '';
+  if (/^(null|undefined)$/i.test(brand) || !/[\p{L}\p{N}]/u.test(brand)) return '';
+  return brand;
 }

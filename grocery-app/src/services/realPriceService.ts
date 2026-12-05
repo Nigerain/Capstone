@@ -1,12 +1,9 @@
 import type { ApiItemSearchResponse, ApiPriceHistory } from '../types/api';
-import type { Item } from '../types/price';
+import type { Item, Category, PriceDrop } from '../types/price';
 import { apiGet } from './api';
 import { getAuthToken } from './auth';
 import { toItem } from './mappers';
-import type { Category } from '../types/price';
-import { CategoryCard } from '../components/CategoryCard';
 import { getUserCoordinates } from './haversine';
-import type { PriceDrop } from '../types/price';
 
 function fetchPriceHistory(itemId: string, token: string | null) {
   return apiGet<ApiPriceHistory>(`/api/v1/items/${encodeURIComponent(itemId)}/prices`, token);
@@ -25,14 +22,14 @@ export async function searchItems(query: string): Promise<Item[]> {
 
   // Search results don't include prices, so load each item's price history.
   // TEMPORARY: one extra request per result, until search includes the lowest price.
-  // allSettled runs them all at once, and one failure doesn't break the whole search.
-  const histories = await Promise.allSettled(
+  // Surface failures rather than substituting empty, unscored price lists.
+  const histories = await Promise.all(
     results.map((item) => fetchPriceHistory(item.id, token)),
   );
 
   return results.map((item, i) => {
     const history = histories[i];
-    return toItem(item, history.status === 'fulfilled' ? history.value.prices : [], userLocation);
+    return toItem(item, history.prices, userLocation);
   });
 }
 
@@ -60,7 +57,7 @@ export async function getCategoryItems(
   );
 
   // Price history
-  const histories = await Promise.allSettled(
+  const histories = await Promise.all(
     results.map((item) => fetchPriceHistory(item.id,token)),
   );
 
@@ -69,8 +66,8 @@ export async function getCategoryItems(
     return {
       ...toItem(
         item,
-        history.status === 'fulfilled' ? history.value.prices : [],
-
+        history.prices,
+        userLocation,
       ),
       category
     };

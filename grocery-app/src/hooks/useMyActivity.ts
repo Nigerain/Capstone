@@ -12,5 +12,6 @@ export function useMyActivity() {
     queryFn: () => getMyActivity(uid as string),
     enabled: !!uid,
     staleTime: 30_000,
+    refetchInterval: 60_000,
   });
 }

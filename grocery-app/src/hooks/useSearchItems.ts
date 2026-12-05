@@ -16,5 +16,6 @@ export function useSearchItems(query: string) {
     placeholderData: keepPreviousData,
     // Reuse a result for 1 minute before searching again.
     staleTime: 60_000,
+    refetchInterval: 60_000,
   });
 }

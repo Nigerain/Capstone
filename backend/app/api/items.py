@@ -19,6 +19,8 @@ from typing import Literal
 
 import requests
 
+from app.service.price_confidence import score_item_prices
+
 router = APIRouter(prefix="/items", tags=["Items"])
 
 
@@ -98,7 +100,7 @@ def get_item_prices(
     try:
         prices = db_get_item_prices(item_id=item_id, id_token=id_token)
 
-        return {"item_id": item_id, "prices": prices}
+        return {"item_id": item_id, "prices": score_item_prices(prices)}
 
     except requests.exceptions.Timeout:
         raise HTTPException(
