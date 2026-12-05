@@ -36,6 +36,10 @@ class ScanError(Exception):
 
 @lru_cache(maxsize=1)
 def get_vision_client():
+    # Cloud Run sets K_SERVICE and supplies credentials from the service's
+    # service account, so there is no key file to check for.
+    if os.environ.get("K_SERVICE"):
+        return vision.ImageAnnotatorClient()
     cred_path = os.environ.get("GOOGLE_APPLICATION_CREDENTIALS")
     if not cred_path or not os.path.isfile(cred_path):
         raise RuntimeError(

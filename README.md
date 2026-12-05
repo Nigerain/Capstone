@@ -5,6 +5,7 @@ A crowdsourced mobile app that allows shoppers search for grocery items, compare
 - [Project Purpose](#project-purpose)
 - [Features](#features)
 - [Tech Stack](#tech-stack)
+- [Hosted backend](#hosted-backend)
 
 ## Project Purpose
 Commonly grocery prices differ a lot between stores. And there's no simple way for shoppers to compare them in real time. Grocery PricePal resolves this issue where users can search for an item (e.g. "Ground Beef") and check out recent prices submitted by other users at nearby stores (Trader Joe's, Costco, Sam's Club, etc) instead of relying on speculation or memory when deciding where to shop. 
@@ -51,3 +52,15 @@ src/
   utils/        Helpers (price formatting)
 ```
      
+
+## Hosted backend
+The FastAPI backend in `backend/` runs on Google Cloud Run as `grocerypricepal-api` in the `ocr-decision-508919` project:
+`https://grocerypricepal-api-14647235024.us-east4.run.app` (`/health` returns `{"status": "ok"}`, `/docs` lists the endpoints).
+
+Set `EXPO_PUBLIC_API_URL` in `frontend/.env` to that URL to use it from the app. Endpoints that need sign-in take the Firebase ID token as `Authorization: Bearer <token>`.
+
+To deploy a change, install the [Google Cloud CLI](https://cloud.google.com/sdk/docs/install), sign in with `gcloud auth login` using an account that has access to the project, then from `backend/`:
+```
+gcloud run deploy grocerypricepal-api --source . --project ocr-decision-508919 --region us-east4
+```
+Run the tests first: `python -m unittest tests.test_ocr_extractor tests.test_ocr_parsing tests.test_ocr_scan tests.test_store_location_lookup`. Only the files listed in `backend/.gcloudignore` are uploaded, so `.env` and `firebase-service-account.json` stay on your machine. The service account, instance limits and memory carry over from the last deploy.
