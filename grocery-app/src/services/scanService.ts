@@ -1,3 +1,5 @@
+import { File } from 'expo-file-system';
+
 import type { ScanPhoto } from '../store/useScanStore';
 import type {
   ApiScanResponse,
@@ -24,12 +26,12 @@ export async function scanPriceTag(
   if (USE_MOCK_OCR) return mockScan(signal);
 
   const form = new FormData();
-  // React Native uploads a local file from this { uri, name, type } shape.
-  form.append('image', {
-    uri: photo.uri,
-    name: 'price-tag.jpg',
-    type: 'image/jpeg',
-  } as unknown as Blob);
+  // Expo's fetch (the app's fetch since SDK 52) can't send React Native's old
+  // { uri, name, type } upload object; it fails with "Unsupported
+  // FormDataPart implementation". An expo-file-system File works: Expo reads
+  // the photo's bytes from it. The photo is always a JPEG (see scanImage.ts),
+  // so the file's type is image/jpeg, which the backend requires.
+  form.append('image', new File(photo.uri));
 
   const token = await getAuthToken();
   const response = await apiRequest<ApiScanResponse>('/api/v1/ocr/scan', {
