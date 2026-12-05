@@ -210,11 +210,19 @@ query GetSubmitterVoteHistory(
       SELECT
         ps.price_record_id AS "priceRecordId",
         ps.created_at AS "submittedAt",
+        pr.item_id AS "itemId",
+        i.item_name AS "itemName",
+        s.store_name AS "storeName",
+        pr.price AS "price",
         COUNT(*) FILTER (WHERE pv.is_upvote = TRUE) AS "upvotes",
         COUNT(*) FILTER (WHERE pv.is_upvote = FALSE) AS "downvotes"
       FROM price_submission ps
       JOIN price_record pr
         ON pr.id = ps.price_record_id
+      JOIN item i
+        ON i.id = pr.item_id
+      JOIN store s
+        ON s.id = pr.store_id
       LEFT JOIN price_vote pv
         ON pv.price_record_id = ps.price_record_id
         AND pv.created_at >= ps.created_at
@@ -224,7 +232,7 @@ query GetSubmitterVoteHistory(
         )
       WHERE ps.user_id = $1
         AND pr.is_public = TRUE
-      GROUP BY ps.price_record_id, ps.created_at
+      GROUP BY ps.price_record_id, ps.created_at, pr.item_id, i.item_name, s.store_name, pr.price
       ORDER BY ps.created_at DESC, ps.price_record_id DESC
       LIMIT $2 OFFSET $3
     """
