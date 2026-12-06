@@ -1,15 +1,17 @@
 {
   "expo": {
-    "name": "grocery-app",
+    "name": "Grocery PricePal",
     "slug": "grocery-app",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.grocerypricepal.app"
     },
     "android": {
+      "package": "com.grocerypricepal.app",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/android-icon-foreground.png",
